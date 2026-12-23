@@ -1,10 +1,10 @@
 # Cloudbet contra el precio justo de Pinnacle
 
-Actualizado: 23-12-2026 17:09 (Caracas)
+Actualizado: 23-12-2026 18:36 (Caracas)
 
 | Grupo | Apuestas | Partidos | Valor al verla | Valor contra el cierre | Sin cierre |
 |---|---|---|---|---|---|
-| Todas las cuotas | 0 | 0 | — | — | 0 |
+| Todas las cuotas | 6 | 1 | -4,7 % | -5,0 % | 0 |
 | Con 3 % o más de valor | 0 | 0 | — | — | 0 |
 | — ganador | 0 | 0 | — | — | 0 |
 | — hándicap | 0 | 0 | — | — | 0 |
