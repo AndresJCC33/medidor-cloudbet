@@ -65,8 +65,8 @@ def cargar_ajustes(ruta=None, entorno=None):
 class Cloudbet:
     """Conexión oficial. La clave solo viaja en la cabecera y nunca sale en un mensaje de error."""
 
-    def __init__(self, clave):
-        self.clave = clave
+    def __init__(self, clave, publica=False):
+        self.clave, self.publica = clave, publica
 
     def _pedir(self, ruta, cuerpo=None):
         h = {"accept": "application/json", "Content-Type": "application/json", "X-API-Key": self.clave, "User-Agent": "bot/1.0"}
@@ -89,6 +89,8 @@ class Cloudbet:
         return self._pedir(f"/pub/v2/odds/sports/{k}")
 
     def competencia(self, k, mercados):
+        if self.publica:      # solo en simulado: para apostar de verdad se usan las cuotas que la conexión deja apostar
+            return M.cuotas_publicas(k, mercados)
         return self._pedir(f"/pub/v2/odds/competitions/{urllib.parse.quote(k)}?" + urllib.parse.urlencode([("markets", m) for m in mercados]))
 
     def evento(self, i):
@@ -597,7 +599,7 @@ def armar():
     av = Avisos(os.environ.get("BOT_CANAL"), clave)
     if aj["modo"] == "real" and not av.canal:
         raise ValueError("en modo real hace falta BOT_CANAL: sin avisos no puedes aprobar ni apagar")
-    return Bot(aj, Cloudbet(clave), av)
+    return Bot(aj, Cloudbet(clave, aj["modo"] == "simulado"), av)
 
 
 def servir(b):

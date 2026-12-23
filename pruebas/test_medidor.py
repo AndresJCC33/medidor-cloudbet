@@ -148,3 +148,16 @@ def test_solo_lee():
     for n in ast.walk(ast.parse(f)):
         if isinstance(n, ast.keyword):
             assert n.arg not in ("data", "method")
+
+
+def test_via_publica_sin_clave(monkeypatch):
+    vio = []
+    monkeypatch.setattr(M, "bajar", lambda u, clave=None: vio.append((u, clave)) or {"events": []})
+    M.cuotas_publicas("basketball-usa-nba", ["a", "b"]); M.cuotas_con_clave("x", ["a"], "K")
+    assert vio == [("https://www.cloudbet.com/sports-api/c/v6/sports/competitions/basketball-usa-nba/events?markets=a&markets=b&locale=en", None),
+                   ("https://sports-api.cloudbet.com/pub/v2/odds/competitions/x?markets=a", "K")]
+
+
+def test_cuotas_abiertas():
+    ap = {"soccer.match_odds": mk("period=ft", sel("home", 0, st="SELECTION_DISABLED"))}
+    assert M.abiertas([evento("A", "B", FUT), evento("C", "D", ap), evento("E", "F", FUT, estado="TRADING_LIVE")], ["soccer.match_odds"]) == (1, 2)

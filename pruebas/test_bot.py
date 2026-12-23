@@ -253,3 +253,11 @@ def test_orden_oficial_y_clave_oculta(monkeypatch):
 
 def test_la_clave_no_va_en_los_avisos():
     a = B.Avisos("canal", "SECRETO"); assert "SECRETO" not in json.dumps(a.boton("Aprobar", "si", "x", 1)) and "SECRETO" not in a.vuelta
+
+
+def test_la_via_publica_es_solo_para_simular(monkeypatch):
+    monkeypatch.setattr(M, "cuotas_publicas", lambda k, m: "publica")
+    monkeypatch.setattr(B.Cloudbet, "_pedir", lambda s, r, c=None: "clave")
+    assert B.Cloudbet("k", True).competencia("x", ["m"]) == "publica" and B.Cloudbet("k").competencia("x", ["m"]) == "clave"
+    monkeypatch.setenv("CLOUDBET_KEY", "k")
+    assert B.armar().casa.publica is True

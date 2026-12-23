@@ -25,6 +25,9 @@ SALIDA = os.path.join(AQUI, "datos", "medicion.json")
 INFORME = os.path.join(AQUI, "INFORME.md")
 CENTRO = "https://raw.githubusercontent.com/AndresJCC33/centro-mando-web/main/datos/"
 CLOUDBET = "https://sports-api.cloudbet.com/pub/v2/odds"
+# Vía pública de cuotas (sin clave), documentada en cloudbet.github.io/wiki («Live Odds Banner Ads», Public Routes). Desde 2026 la
+# conexión con clave trae apagadas casi todas las cuotas principales (están rehaciéndola: github.com/cloudbet/docs/discussions/170).
+PUBLICA = "https://www.cloudbet.com/sports-api/c/v6/sports/competitions"
 CCS = timezone(timedelta(hours=-4))
 FRESCO = 25          # minutos: con un precio de Pinnacle más viejo que esto no se compara
 CIERRE = 100         # minutos: la última foto de Pinnacle antes del juego cuenta como cierre hasta esta distancia
@@ -63,7 +66,7 @@ LIGAS = {
     "basketball_nba": ("", r"^nba"), "basketball_ncaab": ("", r"ncaa"), "icehockey_nhl": ("", r"^nhl"),
     "americanfootball_nfl": ("", r"^nfl"), "americanfootball_ncaaf": ("", r"ncaa|college"),
 }
-APARTE = re.compile(r"women|femen|\bw\b|u-?1\d|u-?2\d|youth|reserve|simulated|srl|e-?soccer|cyber|2k|virtual|outright", re.I)
+APARTE = re.compile(r"women|femen|\bw\b|u-?1\d|u-?2\d|youth|reserve|simulated|srl|e-?soccer|cyber|2k|virtual|outright|northern|southern|draft", re.I)
 
 
 class SinClave(Exception):
@@ -86,6 +89,20 @@ def bajar(url, clave=None):
     except urllib.error.HTTPError as e:
         que = {401: "la clave no es válida", 403: "acceso denegado (clave o ubicación)", 429: "demasiadas consultas"}.get(e.code, "error")
         raise RuntimeError(f"{que} (HTTP {e.code}) en {urllib.parse.urlsplit(url).path}") from None
+
+
+def cuotas_publicas(k, mercados):
+    return bajar(f"{PUBLICA}/{urllib.parse.quote(k)}/events?" + urllib.parse.urlencode([("markets", m) for m in mercados] + [("locale", "en")]))
+
+
+def cuotas_con_clave(k, mercados, clave):
+    return bajar(f"{CLOUDBET}/competitions/{urllib.parse.quote(k)}?" + urllib.parse.urlencode([("markets", m) for m in mercados]), clave)
+
+
+def abiertas(eventos, mercados):
+    """(partidos con alguna cuota abierta, partidos)"""
+    ev = [e for e in eventos if e.get("home") and e.get("status") == "TRADING"]
+    return sum(any(selecciones(e, m) for m in mercados) for e in ev), len(ev)
 
 
 def deporte_de(clave_liga):
@@ -281,7 +298,9 @@ def informe(doc, ahora):
         ver = "No hay valor: el promedio contra el cierre queda por debajo de cero."
     else:
         ver = "Todavía no se distingue de cero: no alcanza para apostar dinero."
-    return "\n".join(t + ["", f"**{ver}**", ""])
+    c = (doc.get("conexion") or [None])[-1]
+    con = f"Conexión para apostar ({c['dia']}): {c['abiertos']} de {c['partidos']} partidos de NBA, NFL, NHL y Premier con cuotas abiertas." if c else ""
+    return "\n".join(t + ["", f"**{ver}**", "", con, ""])
 
 
 def podar(doc, ahora, dias=120):
@@ -299,7 +318,7 @@ def principal(modo=""):
         print("sin precios nuevos en la página: nada que medir")
         return
     dep = lambda k: bajar(f"{CLOUDBET}/sports/{k}", clave)
-    com = lambda k, ms: bajar(f"{CLOUDBET}/competitions/{urllib.parse.quote(k)}?" + urllib.parse.urlencode([("markets", m) for m in ms]), clave)
+    com = cuotas_publicas
     if modo == "probar":
         ds = bajar(f"{CLOUDBET}/sports", clave).get("sports") or []
         print("clave correcta;", len(ds), "deportes")
@@ -312,6 +331,17 @@ def principal(modo=""):
         for v in vistos[:25]:
             print("  ", " | ".join(v))
         return
+    # una vez al día: ¿la conexión para apostar ya trae abiertas las cuotas principales?
+    hoy = ahora.astimezone(CCS).date().isoformat()
+    if (doc.get("conexion") or [{}])[-1].get("dia") != hoy:
+        try:
+            a = n = 0
+            for d, k in (("basketball", "basketball-usa-nba"), ("american-football", "american-football-usa-nfl"), ("ice-hockey", "ice-hockey-usa-nhl"), ("soccer", "soccer-england-premier-league")):
+                x, y = abiertas(cuotas_con_clave(k, list(MERCADOS[d].values()), clave).get("events") or [], MERCADOS[d].values())
+                a, n = a + x, n + y
+            doc["conexion"] = ((doc.get("conexion") or []) + [dict(dia=hoy, abiertos=a, partidos=n)])[-60:]
+        except RuntimeError as e:
+            print("conexión para apostar:", e)
     podar(doc, ahora)
     os.makedirs(os.path.dirname(SALIDA), exist_ok=True)
     with open(SALIDA, "w", encoding="utf-8") as fh:
