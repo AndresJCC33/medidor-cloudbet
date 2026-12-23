@@ -51,7 +51,7 @@ def test_aviso_completo_y_una_sola_vez(m):
     m.a.vuelta(); m.pasa(1); m.a = m.nuevo(); m.pasa(1)
     assert len(m.av.env) == 1
     e = m.av.env[0]
-    assert "Carolina Panthers gana" in e["x"] and "2.80 (+180)" in e["x"] and "por debajo de 2.72" in e["x"] and "/event/9" in e["abrir"]
+    assert "Carolina Panthers gana" in e["x"] and "2.80 (+180)" in e["x"] and "paga menos de 2.72" in e["x"] and "/event/9" in e["abrir"]
     assert [b["label"] for b in e["b"]] == ["La puse", "No la puse", "Pausar"]
     assert 2.72 * .38 - 1 >= .03 > 2.70 * .38 - 1
 

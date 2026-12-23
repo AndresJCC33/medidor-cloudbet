@@ -113,7 +113,7 @@ class Avisador:
 
     def avisar(self, x):
         v = (tiempo.leer(x["inicio"]) + timedelta(hours=1)).timestamp()
-        t = self.texto(x) + f"\n⛔ No la tomes por debajo de {x['minima']:.2f} ({B.americana(x['minima'])})\n💰 1 unidad · valor {pct(x['valor'])}"
+        t = self.texto(x) + f"\n⛔ Si al abrir paga menos de {x['minima']:.2f} ({B.americana(x['minima'])}), no la pongas\n💰 1 unidad · valor {pct(x['valor'])}"
         if x.get("tipo") == "viento":
             t += "\n🌬 Pick por viento: lo respalda la historia" + (f". Contra Pinnacle hoy: {pct(x['cuota'] * x['pc'] - 1)}" if x.get("pc") else ", no Pinnacle")
         else:
