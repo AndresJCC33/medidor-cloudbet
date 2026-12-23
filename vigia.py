@@ -1,7 +1,7 @@
 """Vigía: un proceso que corre casi 6 horas y se releva solo (el horario programado de GitHub se atrasa o no dispara).
 
 Cada minuto: lee lo que tocaste en los avisos y mira si el Centro de Mando publicó datos nuevos. Si los hay (o cada 5 minutos),
-revisa los picks de TriunfoBet; y cuando hay precios nuevos de Pinnacle, corre además el medidor de Cloudbet.
+revisa los picks de TriunfoBet.
 """
 import json
 import os
@@ -12,7 +12,6 @@ import urllib.request
 from datetime import datetime, timezone
 
 import avisador as A
-import bot as B
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CENTRO = "AndresJCC33/centro-mando-web"
@@ -41,33 +40,13 @@ def guardar_en_github(que):
     return False
 
 
-def cloudbet():
-    """Medidor y bot simulado, aparte: si fallan, los avisos de TriunfoBet siguen."""
-    if not os.environ.get("CLOUDBET_KEY"):
-        return
-    sin_avisos = {k: v for k, v in os.environ.items() if k != "BOT_CANAL"}     # lo simulado no suena en el teléfono
-    if json.load(open(os.path.join(AQUI, "ajustes.json")))["modo"] != "simulado":
-        return
-    for orden in (["medidor.py"], ["bot.py", "una-vez"]):
-        try:
-            r = subprocess.run([sys.executable, *orden], cwd=AQUI, env=sin_avisos, capture_output=True, text=True, timeout=240)
-            print(" ".join(orden), "→", (r.stdout + r.stderr).strip().replace("\n", " · ")[-300:], flush=True)
-        except subprocess.TimeoutExpired:
-            print(" ".join(orden), "→ tardó demasiado", flush=True)
-
-
-def paso(x, m, ahora, version=ultima_version, extra=cloudbet):
+def paso(x, m, ahora, version=ultima_version):
     """Un minuto de trabajo. m = memoria del proceso. Devuelve True si hay algo que guardar."""
     cambio = x.atender()
     v = version()
     if v != m.get("version") or ahora - m.get("revisado", 0) >= 300:
         x.base(f"https://raw.githubusercontent.com/{CENTRO}/{v}")
         cambio = x.vuelta() or cambio
-        if v != m.get("version"):
-            pr = x.lector.json("datos/precios.json", obligatorio=False) or {}
-            if pr.get("generado") and pr["generado"] != m.get("precios"):
-                extra()
-                m["precios"], cambio = pr["generado"], True
         m.update(version=v, revisado=ahora)
     return cambio
 

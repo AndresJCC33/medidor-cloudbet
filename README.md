@@ -2,6 +2,8 @@
 
 Proyecto aparte del Centro de Mando: solo lee los datos que esa página ya publica, nunca la modifica.
 
+**Cloudbet está detenido desde el 23-12-2026** (sus cuotas no daban valor): el medidor y el bot ya no corren. Solo siguen los avisos de TriunfoBet.
+
 - **Avisos de TriunfoBet** (`avisador.py`): pick → validador → aviso al teléfono con cuota mínima y enlace → tú la pones a mano → récord en [TRIUNFOBET.md](TRIUNFOBET.md). No entra a TriunfoBet ni apuesta.
 - **Vigía** (`vigia.py`): el proceso que mantiene todo corriendo.
 - **Medidor** (`medidor.py`): compara las cuotas de Cloudbet con el precio justo de Pinnacle. Resultado en [INFORME.md](INFORME.md).

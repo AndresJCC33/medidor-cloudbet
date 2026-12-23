@@ -115,11 +115,17 @@ def test_respuesta_falsa(m):
 
 
 def test_vigia(m, monkeypatch):
-    n, ver = [], ["a"]; mem = {}; m.a.base = lambda u: None; m.f["precios.json"] = dict(generado="1")
-    p = lambda t: V.paso(m.a, mem, t, lambda: ver[0], lambda: n.append(1))
-    assert p(1000) and n == [1] and not p(1060)                 # nada nuevo: no repite
-    ver[0] = "b"; p(1120); assert n == [1]                      # otra versión con los mismos precios: no vuelve a medir
-    ver[0] = "c"; m.f["precios.json"]["generado"] = "2"; p(1180); assert n == [1, 1]
+    n, ver, mem = [], ["a"], {}; m.a.base = lambda u: None
+    monkeypatch.setattr(m.a, "vuelta", lambda: n.append(1) or True)
+    p = lambda t: V.paso(m.a, mem, t, lambda: ver[0])
+    assert p(1000) and len(n) == 1 and not p(1060)              # nada nuevo: no repite
+    ver[0] = "b"; assert p(1120) and len(n) == 2                # datos nuevos: revisa enseguida
+    p(1430); assert len(n) == 3                                 # y cada 5 minutos aunque no haya nada nuevo
+
+
+def test_vigia_sin_cloudbet():
+    d = os.path.dirname(A.__file__)
+    assert "medidor.py" not in open(d + "/vigia.py").read() and "CLOUDBET" not in open(d + "/.github/workflows/vigia.yml").read()
 
 
 def test_no_toca_triunfobet():
