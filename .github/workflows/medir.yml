@@ -26,7 +26,7 @@ jobs:
         env:
           CLOUDBET_KEY: ${{ secrets.CLOUDBET_KEY }}
           MODO: ${{ inputs.modo }}
-        run: if [ "$MODO" = formato ]; then python ver_formato.py; else python medidor.py $MODO; fi
+        run: if [ "$MODO" = formato ]; then python ver_formato.py; elif [ "$MODO" = publica ]; then python ver_publica.py; else python medidor.py $MODO; fi
       - name: Bot (simulado)
         if: ${{ inputs.modo == '' }}
         env:
