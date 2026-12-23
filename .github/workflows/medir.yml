@@ -6,8 +6,6 @@ on:
       modo:
         description: "vacío = medir; probar = comprobar la clave sin guardar nada"
         default: ""
-  schedule:
-    - cron: "3,13,23,33,43,53 * * * *"
 permissions:
   contents: write
 concurrency:

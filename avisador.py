@@ -1,0 +1,293 @@
+"""Avisos de TriunfoBet: pick → validador → aviso al teléfono con cuota mínima y enlace → tú la pones → récord.
+
+Aparte del Centro de Mando: solo lee los archivos que esa página publica (de ahí salen también las cuotas de TriunfoBet).
+No entra a TriunfoBet, no usa tu cuenta y no apuesta: sus condiciones prohíben el software automático.
+
+Uso: python avisador.py ver | prueba | informe      (el ciclo continuo lo lleva vigia.py)
+Variable: BOT_CANAL (canal privado de ntfy).
+"""
+import json
+import os
+import sys
+import uuid
+from datetime import timedelta
+
+import bot as B
+from tb import destino, mercados, nombres, origen, tiempo, validador
+from tb.red import DatosMalos, Lector, SinConexion
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+ESTADO = os.path.join(AQUI, "datos", "tb.json")
+INFORME = os.path.join(AQUI, "TRIUNFOBET.md")
+CENTRO = "https://raw.githubusercontent.com/AndresJCC33/centro-mando-web/main"
+CFG = {"origen.modo": "datos", "origen.categorias": ["dale", "oro", "pick"], "origen.respaldo_pagina": False,
+       "validacion.max_antiguedad_min": 25, "validacion.parecido_minimo": 0.74, "validacion.ventaja_minima": 0.08,
+       "validacion.tolerancia_hora_min": 60, "validacion.minutos_antes": 5, "validacion.caida_cuota_max": 0.1,
+       "validacion.subida_cuota_max": 0.3, "validacion.valor_minimo": 0.03}
+VALOR_MAX = 0.15
+CUOTA = (1.4, 4.0)
+POR_DIA = 6                  # apuestas tuyas por día
+PERDIDA_DIA = 3.0            # unidades: con esto perdido hoy, no hay más avisos hasta mañana
+SILENCIO = (23, 7)           # no suena de 11 pm a 7 am; a las 7 sale solo lo que siga valiendo
+META = 100
+DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+
+
+def pct(x):
+    return f"{x * 100:+.1f} %".replace(".", ",")
+
+
+def baja_clave(r, juegos):
+    if r.mercado not in ("ml", "hcp", "dnb") or r.lado not in ("l", "v"):
+        return None
+    for g in juegos:
+        b = g.get("bajas_graves") or {}
+        if g.get("id") == r.juego:
+            return "; ".join(b.get(r.lado) or []) or None
+    return None
+
+
+class Avisador:
+    def __init__(self, avisos, base=CENTRO, reloj=tiempo.ahora, ruta=None, lector=None):
+        self.av, self.reloj, self.ruta = avisos, reloj, ruta or ESTADO
+        self.lector = lector or Lector(base)
+        self.d = json.load(open(self.ruta, encoding="utf-8")) if os.path.exists(self.ruta) else {}
+        for k, v in (("picks", {}), ("pausa", None), ("vistos", []), ("leido", 0)):
+            self.d.setdefault(k, v)
+        self.vio = {}
+
+    def base(self, url):
+        """Fija la versión exacta de los datos (para no leer una copia vieja)."""
+        self.lector.base = url
+
+    def guardar(self):
+        os.makedirs(os.path.dirname(self.ruta), exist_ok=True)
+        with open(self.ruta + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(self.d, f, ensure_ascii=False, indent=0, sort_keys=True)
+        os.replace(self.ruta + ".tmp", self.ruta)
+
+    # ---- tus apuestas
+    def puestas(self, dia=None):
+        return [x for x in self.d["picks"].values() if x["estado"] in ("puesta", "terminada") and (not dia or tiempo.dia(tiempo.leer(x["puesta"])) == dia)]
+
+    def freno(self):
+        hoy = tiempo.dia(self.reloj())
+        if self.d["pausa"]:
+            return "en pausa"
+        if len(self.puestas(hoy)) >= POR_DIA:
+            return f"ya van {POR_DIA} apuestas hoy"
+        perdido = -sum(x["u"] for x in self.puestas(hoy) if x["estado"] == "terminada")
+        if perdido >= PERDIDA_DIA:
+            return f"hoy van {perdido:.1f} unidades perdidas"
+        return None
+
+    # ---- validador
+    def validar(self, r, cartelera, juegos, vivo):
+        """Devuelve (veredicto, motivo). motivo None = pasa todo."""
+        ahora = self.reloj()
+        v = validador.validar(r, cartelera, CFG, ahora)
+        if not v.ok:
+            return v, v.motivo
+        if v.valor > VALOR_MAX:
+            return v, f"valor de {pct(v.valor)}: casi siempre es un dato malo"
+        if not CUOTA[0] <= v.cuota <= CUOTA[1]:
+            return v, f"cuota {v.cuota:.2f} fuera de rango"
+        if vivo and vivo.get("tipo") != "viento" and vivo.get("casa") != "TriunfoBet" and (vivo.get("tb") or {}).get("conf") is not True:
+            return v, "sin confirmar con un precio reciente de Pinnacle"
+        b = baja_clave(r, juegos)
+        if b:
+            return v, f"baja clave: {b}"
+        return v, None
+
+    def leer(self):
+        L = origen.leer_datos(self.lector, CFG["origen.categorias"])
+        doc = self.lector.json("datos/pick_dale.json")
+        return L, destino.leer(self.lector), (self.lector.json("datos/juegos_analisis.json", obligatorio=False) or {}).get("juegos") or [], doc
+
+    # ---- mensajes
+    def texto(self, x, cuota=None):
+        h = tiempo.leer(x["inicio"])
+        hora = f"{DIAS[h.weekday()]} {h.day}" + ("" if x.get("sin_hora") else f", {h.hour % 12 or 12}:{h:%M} {'am' if h.hour < 12 else 'pm'}")
+        c = cuota or x["cuota"]
+        return f"{x['visita']} @ {x['local']} · {hora}\n🎯 {x['apuesta']}\n💵 {c:.2f} ({B.americana(c)})"
+
+    def avisar(self, x):
+        v = (tiempo.leer(x["inicio"]) + timedelta(hours=1)).timestamp()
+        t = self.texto(x) + f"\n⛔ No la tomes por debajo de {x['minima']:.2f} ({B.americana(x['minima'])})\n💰 1 unidad · valor {pct(x['valor'])}"
+        if x.get("tipo") == "viento":
+            t += "\n🌬 Pick por viento: lo respalda la historia" + (f". Contra Pinnacle hoy: {pct(x['cuota'] * x['pc'] - 1)}" if x.get("pc") else ", no Pinnacle")
+        else:
+            t += "\n✔ Validado: cuota, línea, Pinnacle y bajas"
+        return self.av.enviar(f"{'🟡' if x['cat'] == 'oro' else '🟢'} {origen.NOMBRE_CAT[x['cat']]} · {x['liga'].split(' · ')[-1]}", t,
+                              [self.av.boton("La puse", "si", x["id"], v), self.av.boton("No la puse", "no", x["id"], v),
+                               self.av.boton("Pausar", "pausar", "tb", self.reloj().timestamp() + 11 * 3600)], prioridad=5 if x["cat"] == "oro" else 4, abrir=x["url"])
+
+    def atender(self):
+        """Lo que tocaste en los avisos."""
+        ahora, cambio = self.reloj(), False
+        for m in self.av.respuestas(self.d["leido"] or ahora.timestamp() - 3600):
+            if m.get("id") in self.d["vistos"]:
+                continue
+            self.d["vistos"] = (self.d["vistos"] + [m.get("id")])[-200:]
+            self.d["leido"] = max(self.d["leido"], int(m.get("time") or 0))
+            cambio = True
+            f = self.av.leer_ficha(m.get("message"), ahora)
+            if not f:
+                continue
+            accion, cosa = f
+            if accion in ("si", "no"):
+                x = next((x for x in self.d["picks"].values() if x["id"] == cosa), None)
+                if x and x["estado"] in ("avisado", "caido", "descartada", "puesta"):   # se puede corregir antes de calificar
+                    x["estado"] = "puesta" if accion == "si" else "descartada"
+                    x["puesta"] = tiempo.iso(tiempo.leer(ahora)) if accion == "si" else None
+                    if accion == "si":
+                        self.av.enviar("📝 Anotada", self.texto(x), prioridad=2)
+            elif accion == "pausar" and not self.d["pausa"]:
+                self.d["pausa"] = uuid.uuid4().hex[:8]
+                self.av.enviar("⏸ Avisos en pausa", "No llegan más picks hasta que los reanudes.", [self.av.boton("Reanudar", "reanudar", self.d["pausa"], ahora.timestamp() + 30 * 86400)], prioridad=3)
+            elif accion == "reanudar" and cosa == self.d["pausa"]:
+                self.d["pausa"] = None
+                self.av.enviar("▶️ Avisos encendidos", "Vuelven a llegar los picks validados.", prioridad=3)
+            elif accion == "prueba":
+                self.av.enviar("✅ Los botones funcionan", "Así se anotan tus apuestas.", prioridad=3)
+        if cambio:
+            self.guardar()
+        return cambio
+
+    # ---- una vuelta
+    def vuelta(self):
+        ahora, antes = self.reloj(), json.dumps(self.d, sort_keys=True)
+        L, cart, juegos, doc = self.leer()
+        crudos = {h.get("id"): h for h in doc.get("ahora") or []}
+        vivas = {}
+        hora_callada = ahora.hour >= SILENCIO[0] or ahora.hour < SILENCIO[1]
+        for r in L.picks:
+            crudo = crudos.get(r.ref)
+            v, motivo = self.validar(r, cart, juegos, crudo)
+            k = r.huella
+            vivas[k] = (r, v, motivo)
+            x = self.d["picks"].get(k)
+            if not motivo and not x:
+                otro = next((y for y in self.d["picks"].values() if y["juego"] == r.juego and y["estado"] in ("avisado", "puesta")), None)
+                motivo = "ya hay una apuesta de ese partido" if otro else self.freno() or ("hora de silencio" if hora_callada else None)
+            if motivo:
+                if self.vio.get(k) != motivo:
+                    print(f"no sale: {r.apuesta} ({r.liga}): {motivo}")
+                    self.vio[k] = motivo
+                continue
+            if x:
+                if x["estado"] == "avisado":
+                    x["ahora"] = v.cuota
+                continue
+            x = dict(id=uuid.uuid4().hex[:10], juego=r.juego, ref=r.ref, cat=r.cat, tipo=(crudo or {}).get("tipo") or "precio", deporte=r.deporte, liga=r.liga, local=r.local, visita=r.visita,
+                     inicio=r.inicio, sin_hora=r.sin_hora, m=r.mercado, lado=r.lado, linea=r.linea, apuesta=r.apuesta, cuota=v.cuota, p=r.p, valor=v.valor,
+                     minima=round(1.03 / r.p + 0.004999, 2), url=v.evento.url, estado="avisado", t=tiempo.iso(ahora), puesta=None)
+            c = ((doc.get("hist") or {}).get(r.ref) or {}).get("cierre") or {}
+            if c.get("p"):
+                x["pc"] = c["p"]
+            if self.avisar(x):
+                self.d["picks"][k] = x
+                print(f"avisado: {x['apuesta']} a {x['cuota']:.2f}")
+        self.caidas(vivas, cart, ahora)
+        self.cierres(doc)
+        self.calificar(ahora)
+        lim = ahora - timedelta(days=200)
+        self.d["picks"] = {k: x for k, x in self.d["picks"].items() if tiempo.leer(x["t"]) > lim}
+        if json.dumps(self.d, sort_keys=True) != antes:
+            self.guardar()
+            with open(INFORME if self.ruta == ESTADO else self.ruta + ".md", "w", encoding="utf-8") as f:
+                f.write(self.informe())
+            return True
+        return False
+
+    def caidas(self, vivas, cart, ahora):
+        """Un pick avisado que dejó de valer antes de que lo pusieras: se avisa una vez."""
+        if not cart.generado or tiempo.minutos(cart.generado, ahora) > CFG["validacion.max_antiguedad_min"]:
+            return           # sin cuotas frescas no se sabe: no se da por caído
+        for k, x in self.d["picks"].items():
+            if x["estado"] != "avisado":
+                continue
+            if tiempo.minutos(ahora, tiempo.leer(x["inicio"])) < 5:
+                x["estado"] = "sin respuesta"
+                continue
+            r, v, motivo = vivas.get(k, (None, None, "dejó de cumplir las reglas"))
+            if motivo:
+                x["estado"], x["motivo"] = "caido", motivo
+                if tiempo.minutos(tiempo.leer(x["t"]), ahora) <= 120:
+                    self.av.enviar("🔴 Ya no la tomes", self.texto(x, v.cuota if v else None) + f"\n💡 {motivo}\nSi ya la pusiste, mantenla y toca «La puse» en el aviso.", prioridad=3)
+
+    def cierres(self, doc):
+        """El último precio justo de Pinnacle antes del juego, para saber si la cuota que tomaste valía."""
+        H = doc.get("hist") or {}
+        for x in self.d["picks"].values():
+            c = (H.get(x["ref"]) or {}).get("cierre") or {}
+            if c.get("p") and x.get("pc") != c["p"]:
+                x["pc"] = c["p"]
+
+    def calificar(self, ahora):
+        pend = [x for x in self.d["picks"].values() if "u" not in x and ahora > tiempo.leer(x["inicio"]) + timedelta(hours=1, minutes=45)]
+        if not pend:
+            return
+        rs = [r for r in (self.lector.json("datos/resultados.json", obligatorio=False) or {}).values() if isinstance(r, dict) and r.get("gl") is not None]
+        for x in pend:
+            c = []
+            for r in rs:
+                if r.get("deporte") != x["deporte"] or abs(tiempo.minutos(tiempo.leer(r["inicio"]), tiempo.leer(x["inicio"]))) > (900 if x.get("sin_hora") else 120):
+                    continue
+                s, _, inv = nombres.puntaje(x["local"], x["visita"], r["local"], r["visita"])
+                if s >= 0.74:
+                    c.append((s, r, inv))
+            c.sort(key=lambda t: -t[0])
+            if not c or (len(c) > 1 and c[0][0] - c[1][0] < 0.08):
+                continue
+            r, inv = c[0][1], c[0][2]
+            gl, gv = (r["gv"], r["gl"]) if inv else (r["gl"], r["gv"])
+            pro = x["deporte"] == "Fútbol" and any(z in str(r.get("detalle") or "").upper() for z in ("AET", "PEN", "ET"))
+            q = mercados.calificar(x["m"], x["lado"], x["linea"], gl, gv, pro)
+            x.update(resultado=q, marcador=f"{gl}-{gv}", u=round(x["cuota"] - 1, 3) if q == "GANADA" else -1.0 if q == "PERDIDA" else 0.0)
+            if x["estado"] == "puesta":
+                x["estado"] = "terminada"
+                T = [y for y in self.puestas() if y["estado"] == "terminada"]
+                self.av.enviar(("🟢 Ganada" if x["u"] > 0 else "🔴 Perdida" if x["u"] < 0 else "⚪ Devuelta") + f" {x['u']:+.2f} u".replace(".", ","),
+                               f"{x['apuesta']} · {x['visita']} @ {x['local']}\nMarcador {gl}-{gv} (local primero)\nVas {sum(y['u'] for y in T):+.2f} u en {len(T)} apuestas".replace("+-", "-"), prioridad=3)
+
+    def informe(self):
+        def fila(n, xs):
+            t = [x for x in xs if "u" in x]
+            c = [x["cuota"] * x["pc"] - 1 for x in xs if x.get("pc") and "u" in x and x.get("tipo") != "viento"]
+            return f"| {n} | {len(xs)} | {sum(x['u'] > 0 for x in t)}-{sum(x['u'] < 0 for x in t)} | {sum(x['u'] for x in t):+.2f} | {pct(sum(c) / len(c)) + f' ({len(c)})' if c else '—'} |".replace(".", ",")
+        P = list(self.d["picks"].values())
+        n = len([x for x in self.puestas() if x["estado"] == "terminada"])
+        return "\n".join(["# Avisos de TriunfoBet", "", f"Actualizado: {self.reloj():%d-%m-%Y %H:%M} (Caracas){' · EN PAUSA' if self.d['pausa'] else ''}", "",
+                          "| Grupo | Picks | Récord | Unidades | Valor contra el cierre |", "|---|---|---|---|---|", fila("Las que pusiste", self.puestas()), fila("Todos los avisados", P), "",
+                          f"Apuestas tuyas terminadas: {n} de {META} para sacar conclusiones. Una unidad es el monto que tú decidas, siempre el mismo.", ""])
+
+
+def armar():
+    canal = (os.environ.get("BOT_CANAL") or "").strip()
+    if not canal:
+        raise ValueError("falta el secreto BOT_CANAL")
+    return Avisador(B.Avisos(canal, "tb|" + canal))
+
+
+if __name__ == "__main__":
+    a = sys.argv[1] if len(sys.argv) > 1 else ""
+    try:
+        if a == "ver":            # qué saldría ahora, sin mandar nada
+            class Mudo(B.Avisos):
+                def enviar(self, t, x, b=(), prioridad=4, abrir=None):
+                    print(f"\n{t}\n{x}\n[{' | '.join(z['label'] for z in b)}] → {abrir}")
+                    return True
+                def respuestas(self, d): return []
+            X = Avisador(Mudo("ver", "ver"), ruta="/tmp/tb_ver.json")
+            X.vuelta()
+        elif a == "prueba":
+            x = armar()
+            print("enviado:", x.av.enviar("🟢 Prueba de avisos", "Toca «Probar»: así vas a anotar tus apuestas.\nTocar el aviso abre TriunfoBet.", [x.av.boton("Probar", "prueba", "x", x.reloj().timestamp() + 11 * 3600)], abrir="https://triunfobet.com"))
+        elif a == "informe":
+            print(armar().informe())
+        else:
+            print(__doc__)
+    except (ValueError, SinConexion, DatosMalos) as e:
+        print("No se pudo:", e)
+        sys.exit(1)

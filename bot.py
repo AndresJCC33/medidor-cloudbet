@@ -137,10 +137,12 @@ class Avisos:
     def boton(self, nombre, accion, cosa, vence):
         return {"action": "http", "label": nombre, "url": f"{NTFY}/{self.vuelta}", "method": "POST", "body": self.ficha(accion, cosa, vence), "clear": True}
 
-    def enviar(self, titulo, texto, botones=(), prioridad=4):
+    def enviar(self, titulo, texto, botones=(), prioridad=4, abrir=None):
         if not self.canal:
             return False
         d = {"topic": self.canal, "title": titulo, "message": texto, "priority": prioridad, "actions": list(botones)}
+        if abrir:
+            d["click"] = abrir
         try:
             req = urllib.request.Request(NTFY + "/", data=json.dumps(d).encode(), headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=15) as r:

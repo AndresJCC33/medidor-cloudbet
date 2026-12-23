@@ -1,0 +1,35 @@
+name: Vigía (avisos de TriunfoBet)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */2 * * *"   # respaldo por si se corta el relevo
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: vigia
+  cancel-in-progress: false
+jobs:
+  vigia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Vigilar
+        id: v
+        env:
+          BOT_CANAL: ${{ secrets.BOT_CANAL }}
+          CLOUDBET_KEY: ${{ secrets.CLOUDBET_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "vigia-bot"
+          git config user.email "actions@users.noreply.github.com"
+          python -u vigia.py
+      - name: Relevo
+        if: ${{ always() && steps.v.outputs.listo == 'si' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run vigia.yml --ref main
