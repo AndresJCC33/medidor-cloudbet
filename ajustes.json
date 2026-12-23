@@ -1,0 +1,18 @@
+{
+  "modo": "simulado",
+  "monto": 1.0,
+  "moneda_real": "USDT",
+  "aprobacion": true,
+  "minutos_para_aprobar": 10,
+  "valor_minimo": 0.03,
+  "valor_maximo": 0.15,
+  "cuota_minima": 1.7,
+  "cuota_maxima": 4.0,
+  "deportes_fuera": ["NCAAB"],
+  "pinnacle_max_min": 25,
+  "minutos_antes": 5,
+  "horas_antes": 36,
+  "apuestas_por_dia": 8,
+  "perdida_dia": 5.0,
+  "caida_maxima": 10.0
+}

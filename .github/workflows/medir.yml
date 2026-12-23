@@ -1,5 +1,5 @@
 name: Medir Cloudbet
-# Solo lee cuotas y las compara. No apuesta ni entra a la cuenta.
+# Mide las cuotas y corre el bot SOLO en modo simulado: desde GitHub no se manda ninguna orden.
 on:
   workflow_dispatch:
     inputs:
@@ -27,6 +27,14 @@ jobs:
           CLOUDBET_KEY: ${{ secrets.CLOUDBET_KEY }}
           MODO: ${{ inputs.modo }}
         run: python medidor.py $MODO
+      - name: Bot (simulado)
+        if: ${{ inputs.modo != 'probar' }}
+        env:
+          CLOUDBET_KEY: ${{ secrets.CLOUDBET_KEY }}
+          BOT_CANAL: ${{ secrets.BOT_CANAL }}
+        run: |
+          python -c "import json,sys; sys.exit(json.load(open('ajustes.json'))['modo'] != 'simulado')" || { echo "En GitHub solo corre en simulado"; exit 1; }
+          python bot.py una-vez
       - name: Guardar
         if: ${{ inputs.modo != 'probar' }}
         run: |

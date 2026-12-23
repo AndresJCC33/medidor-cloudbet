@@ -146,6 +146,11 @@ def partido_cb(p, eventos):
     return notas[0][3], notas[0][2]
 
 
+def direccion(mercado, s):
+    """Dirección de una apuesta en Cloudbet: mercado/resultado?parámetros, con los parámetros tal como ellos los escriben."""
+    return f"{mercado}/{s['outcome']}" + (f"?{s['params']}" if s.get("params") else "")
+
+
 def comparar(p, ev, inv, mer):
     """[{m, lado, linea, cuota, p, max}] con la MISMA apuesta en los dos lados."""
     out = []
@@ -156,20 +161,21 @@ def comparar(p, ev, inv, mer):
         for s in sel:
             l = "e" if s["outcome"] == "draw" else lado_cb.get(s["outcome"])
             if l in justa:
-                out.append(dict(m="ml", lado=l, linea=None, cuota=float(s["price"]), p=justa[l], max=s.get("maxStake")))
+                out.append(dict(m="ml", lado=l, linea=None, cuota=float(s["price"]), p=justa[l], max=s.get("maxStake"), url=direccion(mer["ml"], s)))
     h = p.get("hcp")
     if h:
         for s in selecciones(ev, mer["hcp"]):
             ln, l = param(s, "handicap"), lado_cb.get(s["outcome"])
             # el parámetro es el hándicap del local de Cloudbet, igual para los dos lados
             if ln is not None and l and (-ln if inv else ln) == h["linea"] and float(h["linea"] * 2).is_integer():
-                out.append(dict(m="hcp", lado=l, linea=h["linea"], cuota=float(s["price"]), p=h["p_local"] if l == "l" else round(1 - h["p_local"], 4), max=s.get("maxStake")))
+                out.append(dict(m="hcp", lado=l, linea=h["linea"], cuota=float(s["price"]), p=h["p_local"] if l == "l" else round(1 - h["p_local"], 4),
+                                max=s.get("maxStake"), url=direccion(mer["hcp"], s)))
     t = p.get("tot")
     if t:
         for s in selecciones(ev, mer["tot"]):
             if param(s, "total") == t["linea"] and s["outcome"] in ("over", "under"):
                 out.append(dict(m="tot", lado="o" if s["outcome"] == "over" else "u", linea=t["linea"], cuota=float(s["price"]),
-                                p=t["p_over"] if s["outcome"] == "over" else round(1 - t["p_over"], 4), max=s.get("maxStake")))
+                                p=t["p_over"] if s["outcome"] == "over" else round(1 - t["p_over"], 4), max=s.get("maxStake"), url=direccion(mer["tot"], s)))
     return out
 
 
@@ -221,6 +227,7 @@ def medir(precios, doc, traer_deporte, traer_competencia, ahora):
                 ev_ = o["cuota"] * o["p"] - 1
                 g = obs.setdefault(p["id"], {"dep": l["deporte"], "liga": l["nombre"], "ini": p["inicio"], "j": f"{p['local']} vs {p['visita']}", "ap": {}})
                 base = f"{o['m']}|{o['lado']}|{o['linea']}"
+                o.pop("url")
                 nueva = dict(o, ev=round(ev_, 4), t=ahora.isoformat(), pc=o["p"], tc=act.isoformat())
                 g["ap"].setdefault(base, nueva)                       # la primera vez que se vio esa cuota
                 if VALOR <= ev_ <= VALOR_MAX and o["cuota"] <= CUOTA_MAX and base + "|valor" not in g["ap"]:
