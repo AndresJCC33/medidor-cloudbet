@@ -128,3 +128,9 @@ def test_no_toca_triunfobet():
         t = open(os.path.join(d, f), encoding="utf-8").read()
         assert "playwright" not in t.lower() and "selenium" not in t.lower()
     assert "triunfobet.com" not in open(d + "/tb/red.py").read() + open(d + "/vigia.py").read()
+
+
+def test_senal_de_vida(tmp_path):
+    r, mem = str(tmp_path / "v.json"), {}
+    assert V.senal(mem, 1000, r) and not V.senal(mem, 1800, r) and V.senal(mem, 1900, r)
+    assert datetime.fromisoformat(json.load(open(r))["t"]).timestamp() == 1900

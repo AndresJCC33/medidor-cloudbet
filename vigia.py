@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from datetime import datetime, timezone
 
 import avisador as A
 import bot as B
@@ -71,6 +72,16 @@ def paso(x, m, ahora, version=ultima_version, extra=cloudbet):
     return cambio
 
 
+def senal(m, ahora, ruta=os.path.join(AQUI, "datos", "vivo.json")):
+    """Cada 15 minutos deja constancia de que está vivo. El Centro de Mando la lee: si falta 40 minutos, vuelve a avisar él."""
+    if ahora - m.get("senal", 0) < 900:
+        return False
+    with open(ruta, "w", encoding="utf-8") as f:
+        json.dump({"t": datetime.fromtimestamp(ahora, timezone.utc).isoformat(timespec="seconds")}, f)
+    m["senal"] = ahora
+    return True
+
+
 def main(minutos=DURA_MIN):
     if not (os.environ.get("BOT_CANAL") or "").strip():
         print("Todavía falta el secreto BOT_CANAL: no hay a dónde avisar.")
@@ -82,7 +93,9 @@ def main(minutos=DURA_MIN):
     while time.time() < fin:
         t = time.time()
         try:
-            if paso(x, m, t):
+            cambio = paso(x, m, t)
+            # la señal va después de una vuelta buena: si las vueltas fallan, el Centro de Mando toma el relevo
+            if senal(m, t) or cambio:
                 guardar_en_github("Avisos y mediciones")
         except Exception as e:  # noqa: BLE001  un fallo no tumba la vigilancia
             print(time.strftime("%H:%M"), "fallo:", type(e).__name__, str(e)[:200], flush=True)
