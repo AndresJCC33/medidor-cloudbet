@@ -118,7 +118,7 @@ class Avisador:
             t += "\n🌬 Pick por viento: lo respalda la historia" + (f". Contra Pinnacle hoy: {pct(x['cuota'] * x['pc'] - 1)}" if x.get("pc") else ", no Pinnacle")
         else:
             t += "\n✔ Validado: cuota, línea, Pinnacle y bajas"
-        return self.av.enviar(f"{'🟡' if x['cat'] == 'oro' else '🟢'} {origen.NOMBRE_CAT[x['cat']]} · {x['liga'].split(' · ')[-1]}", t,
+        return self.av.enviar(f"{'🟡' if x['cat'] == 'oro' else '🟢'} VALIDADO · {origen.NOMBRE_CAT[x['cat']]} · {x['liga'].split(' · ')[-1]}", t,
                               [self.av.boton("La puse", "si", x["id"], v), self.av.boton("No la puse", "no", x["id"], v),
                                self.av.boton("Pausar", "pausar", "tb", self.reloj().timestamp() + 11 * 3600)], prioridad=5 if x["cat"] == "oro" else 4, abrir=x["url"])
 
