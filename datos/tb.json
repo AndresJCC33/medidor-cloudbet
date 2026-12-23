@@ -1,5 +1,5 @@
 {
-"leido": 1798059482,
+"leido": 1798068957,
 "pausa": null,
 "picks": {
 "NFL|CHI|GB|2026-12-25|tot|u|48.5": {
@@ -59,7 +59,7 @@
 "cat": "dale",
 "cuota": 1.909,
 "deporte": "NFL",
-"estado": "avisado",
+"estado": "puesta",
 "id": "3daf9a1f5a",
 "inicio": "2026-12-25T21:15:00-04:00",
 "juego": "NFL|SEA|LA|2026-12-25",
@@ -71,7 +71,7 @@
 "minima": 1.85,
 "p": 0.559,
 "pc": 0.5041,
-"puesta": null,
+"puesta": "2026-12-23T19:36:12-04:00",
 "ref": "NFL|SEA|LA|2026-12-25|viento",
 "sin_hora": false,
 "t": "2026-12-23T19:35:09-04:00",
@@ -88,6 +88,7 @@
 "5vneR2Jawov4",
 "AxtXLtsy8oGX",
 "FWNRpu6KnyRt",
-"nnumdMVE18Mx"
+"nnumdMVE18Mx",
+"QpUxiPWtC064"
 ]
 }
