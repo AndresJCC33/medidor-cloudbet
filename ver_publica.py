@@ -1,7 +1,15 @@
 """Prueba la vía pública de cuotas que documenta la guía de Cloudbet (sin clave, sin guardar nada). Uso: medir.yml con modo=publica"""
-import collections, urllib.parse
+import collections, urllib.error, urllib.parse, urllib.request
 import medidor as M
 B = "https://www.cloudbet.com/sports-api/c/v6/sports/competitions/"
+def intento(q):
+    u = f"{B}soccer-england-premier-league/events?{q}"
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(u, headers={"accept": "application/json", "User-Agent": "medidor/1.0"}), timeout=30).read()
+        print("OK", q[-70:], len(r), r[:160])
+    except urllib.error.HTTPError as e: print(e.code, q[-70:], e.read()[:250])
+mk = "&".join("markets=" + m for m in M.MERCADOS["soccer"].values())
+for q in (mk + "&locale=en&include-pretrading=false&limit=1", mk + "&locale=en&limit=1", mk + "&locale=en&limit=10", mk + "&locale=en&limit=20", mk + "&locale=en", "markets=soccer.match_odds&locale=en&limit=1"): intento(q)
 for dep, k in (("basketball", "basketball-usa-nba"), ("american-football", "american-football-usa-nfl"), ("ice-hockey", "ice-hockey-usa-nhl"), ("soccer", "soccer-england-premier-league"), ("basketball", "basketball-usa-ncaa"), ("american-football", "american-football-usa-ncaa")):
     q = urllib.parse.urlencode([("markets", m) for m in M.MERCADOS[dep].values()] + [("locale", "en"), ("include-pretrading", "false"), ("limit", 40)])
     try:
