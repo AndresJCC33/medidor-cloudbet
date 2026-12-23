@@ -1,0 +1,36 @@
+name: Medir Cloudbet
+# Solo lee cuotas y las compara. No apuesta ni entra a la cuenta.
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "vacío = medir; probar = comprobar la clave sin guardar nada"
+        default: ""
+  schedule:
+    - cron: "3,13,23,33,43,53 * * * *"
+permissions:
+  contents: write
+concurrency:
+  group: medir
+  cancel-in-progress: false
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Medir
+        env:
+          CLOUDBET_KEY: ${{ secrets.CLOUDBET_KEY }}
+          MODO: ${{ inputs.modo }}
+        run: python medidor.py $MODO
+      - name: Guardar
+        if: ${{ inputs.modo != 'probar' }}
+        run: |
+          git config user.name "medidor-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add datos INFORME.md 2>/dev/null || true
+          git diff --cached --quiet || { git commit -q -m "Medición $(TZ=America/Caracas date '+%d-%b %H:%M')"; git pull -q --rebase; git push -q; }
