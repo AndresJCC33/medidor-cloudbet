@@ -26,9 +26,9 @@ jobs:
         env:
           CLOUDBET_KEY: ${{ secrets.CLOUDBET_KEY }}
           MODO: ${{ inputs.modo }}
-        run: python medidor.py $MODO
+        run: if [ "$MODO" = formato ]; then python ver_formato.py; else python medidor.py $MODO; fi
       - name: Bot (simulado)
-        if: ${{ inputs.modo != 'probar' }}
+        if: ${{ inputs.modo == '' }}
         env:
           CLOUDBET_KEY: ${{ secrets.CLOUDBET_KEY }}
           BOT_CANAL: ${{ secrets.BOT_CANAL }}
@@ -36,7 +36,7 @@ jobs:
           python -c "import json,sys; sys.exit(json.load(open('ajustes.json'))['modo'] != 'simulado')" || { echo "En GitHub solo corre en simulado"; exit 1; }
           python bot.py una-vez
       - name: Guardar
-        if: ${{ inputs.modo != 'probar' }}
+        if: ${{ inputs.modo == '' }}
         run: |
           git config user.name "medidor-bot"
           git config user.email "actions@users.noreply.github.com"
