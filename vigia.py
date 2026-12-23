@@ -99,7 +99,14 @@ def main(minutos=DURA_MIN):
                 guardar_en_github("Avisos y mediciones")
         except Exception as e:  # noqa: BLE001  un fallo no tumba la vigilancia
             print(time.strftime("%H:%M"), "fallo:", type(e).__name__, str(e)[:200], flush=True)
-        time.sleep(max(5, 60 - (time.time() - t)))
+        # el resto del minuto, cada 15 segundos mira si tocaste un botón: la confirmación llega enseguida
+        while time.time() - t < 60 and time.time() < fin:
+            time.sleep(15)
+            try:
+                if x.atender():
+                    guardar_en_github("Avisos y mediciones")
+            except Exception as e:  # noqa: BLE001
+                print(time.strftime("%H:%M"), "fallo al leer botones:", type(e).__name__, flush=True)
     guardar_en_github("Avisos y mediciones")
 
 

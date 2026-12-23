@@ -138,10 +138,14 @@ class Avisador:
             if accion in ("si", "no"):
                 x = next((x for x in self.d["picks"].values() if x["id"] == cosa), None)
                 if x and x["estado"] in ("avisado", "caido", "descartada", "puesta"):   # se puede corregir antes de calificar
-                    x["estado"] = "puesta" if accion == "si" else "descartada"
+                    antes, x["estado"] = x["estado"], "puesta" if accion == "si" else "descartada"
+                    if antes == x["estado"]:      # tocaste dos veces: ya estaba
+                        continue
                     x["puesta"] = tiempo.iso(tiempo.leer(ahora)) if accion == "si" else None
                     if accion == "si":
-                        self.av.enviar("📝 Anotada", self.texto(x), prioridad=2)
+                        self.av.enviar("📝 Anotada", self.texto(x) + "\nSi fue sin querer, toca «No la puse» en el aviso.", prioridad=3)
+                    elif antes == "puesta":
+                        self.av.enviar("🗑 Quitada de tus apuestas", self.texto(x), prioridad=3)
             elif accion == "pausar" and not self.d["pausa"]:
                 self.d["pausa"] = uuid.uuid4().hex[:8]
                 self.av.enviar("⏸ Avisos en pausa", "No llegan más picks hasta que los reanudes.", [self.av.boton("Reanudar", "reanudar", self.d["pausa"], ahora.timestamp() + 30 * 86400)], prioridad=3)
