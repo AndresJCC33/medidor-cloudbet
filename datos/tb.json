@@ -53,6 +53,32 @@
 "url": "https://triunfobet.com/altenar#/sport/75/category/666/championship/3281/event/16523366",
 "valor": 0.0453,
 "visita": "Houston Texans"
+},
+"NFL|SEA|LA|2026-12-25|tot|u|40.5": {
+"apuesta": "Menos de 40.5",
+"cat": "dale",
+"cuota": 1.909,
+"deporte": "NFL",
+"estado": "avisado",
+"id": "3daf9a1f5a",
+"inicio": "2026-12-25T21:15:00-04:00",
+"juego": "NFL|SEA|LA|2026-12-25",
+"lado": "u",
+"liga": "NFL",
+"linea": 40.5,
+"local": "Seattle Seahawks",
+"m": "tot",
+"minima": 1.85,
+"p": 0.559,
+"pc": 0.5041,
+"puesta": null,
+"ref": "NFL|SEA|LA|2026-12-25|viento",
+"sin_hora": false,
+"t": "2026-12-23T19:35:09-04:00",
+"tipo": "viento",
+"url": "https://triunfobet.com/altenar#/sport/75/category/666/championship/3281/event/16516853",
+"valor": 0.0671,
+"visita": "Los Angeles Rams"
 }
 },
 "vistos": [
