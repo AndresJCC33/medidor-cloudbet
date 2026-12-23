@@ -11,7 +11,7 @@ def intento(q):
 mk = "&".join("markets=" + m for m in M.MERCADOS["soccer"].values())
 for q in (mk + "&locale=en&include-pretrading=false&limit=1", mk + "&locale=en&limit=1", mk + "&locale=en&limit=10", mk + "&locale=en&limit=20", mk + "&locale=en", "markets=soccer.match_odds&locale=en&limit=1"): intento(q)
 for dep, k in (("basketball", "basketball-usa-nba"), ("american-football", "american-football-usa-nfl"), ("ice-hockey", "ice-hockey-usa-nhl"), ("soccer", "soccer-england-premier-league"), ("basketball", "basketball-usa-ncaa"), ("american-football", "american-football-usa-ncaa")):
-    q = urllib.parse.urlencode([("markets", m) for m in M.MERCADOS[dep].values()] + [("locale", "en"), ("include-pretrading", "false"), ("limit", 40)])
+    q = urllib.parse.urlencode([("markets", m) for m in M.MERCADOS[dep].values()] + [("locale", "en"), ("include-pretrading", "false")])
     try:
         d = M.bajar(f"{B}{k}/events?{q}")
     except Exception as e:
@@ -23,3 +23,19 @@ for dep, k in (("basketball", "basketball-usa-nba"), ("american-football", "amer
     for e in con[:2]:
         print("   ", e.get("startTime") or e.get("cutoffTime"), e["home"]["name"], e["away"]["name"], [(s["outcome"], s["price"], s.get("maxStake")) for s in M.selecciones(e, M.MERCADOS[dep]["ml"])], e.get("status"))
     if evs and not con: print("   ejemplo", str(evs[0].get("markets"))[:300])
+P = M.bajar(M.CENTRO + "precios.json"); n = cr = 0; val = []
+for l in P["ligas"]:
+    dep = M.deporte_de(l["clave"])
+    if not dep or not l["partidos"]: continue
+    k = {"basketball_nba": "basketball-usa-nba", "basketball_ncaab": "basketball-usa-ncaa", "americanfootball_nfl": "american-football-usa-nfl", "americanfootball_ncaaf": "american-football-usa-ncaa"}.get(l["clave"])
+    if not k: continue
+    evs = [e for e in M.bajar(f"{B}{k}/events?" + urllib.parse.urlencode([("markets", m) for m in M.MERCADOS[dep].values()] + [("locale", "en")])).get("events") or [] if e.get("home")]
+    for p in l["partidos"]:
+        r = M.partido_cb(p, evs); n += 1
+        if not r: continue
+        x = M.comparar(p, r[0], r[1], M.MERCADOS[dep]); cr += bool(x)
+        for o in x: val.append((round(o["cuota"] * o["p"] - 1, 3), l["nombre"], p["local"], o["m"], o["lado"], o["linea"], o["cuota"], o["p"], p.get("act")))
+print("CRUCE: partidos", n, "con cuotas comparables", cr, "cuotas", len(val))
+if val:
+    v = sorted(x[0] for x in val); print("valor mediano", v[len(v)//2], "| 3 % o más:", sum(x >= .03 for x in v))
+    for x in sorted(val, reverse=True)[:12]: print("  ", x)
