@@ -1,6 +1,6 @@
 # Cloudbet contra el precio justo de Pinnacle
 
-Actualizado: 23-12-2026 16:37 (Caracas)
+Actualizado: 23-12-2026 17:09 (Caracas)
 
 | Grupo | Apuestas | Partidos | Valor al verla | Valor contra el cierre | Sin cierre |
 |---|---|---|---|---|---|
@@ -9,6 +9,10 @@ Actualizado: 23-12-2026 16:37 (Caracas)
 | — ganador | 0 | 0 | — | — | 0 |
 | — hándicap | 0 | 0 | — | — | 0 |
 | — total | 0 | 0 | — | — | 0 |
+| — NBA | 0 | 0 | — | — | 0 |
+| — NCAAB | 0 | 0 | — | — | 0 |
+| — NCAAF | 0 | 0 | — | — | 0 |
+| — NFL | 0 | 0 | — | — | 0 |
 
 **Faltan datos: 0 de 100 apuestas con valor medidas.**
 
