@@ -1,5 +1,5 @@
 {
-"leido": 0,
+"leido": 1798059482,
 "pausa": null,
 "picks": {
 "NFL|CHI|GB|2026-12-25|tot|u|48.5": {
@@ -7,7 +7,7 @@
 "cat": "dale",
 "cuota": 1.87,
 "deporte": "NFL",
-"estado": "avisado",
+"estado": "puesta",
 "id": "98b9ea21f0",
 "inicio": "2026-12-25T14:00:00-04:00",
 "juego": "NFL|CHI|GB|2026-12-25",
@@ -19,7 +19,7 @@
 "minima": 1.85,
 "p": 0.559,
 "pc": 0.5189,
-"puesta": null,
+"puesta": "2026-12-23T16:58:34-04:00",
 "ref": "NFL|CHI|GB|2026-12-25|viento",
 "sin_hora": false,
 "t": "2026-12-23T16:57:35-04:00",
@@ -33,7 +33,7 @@
 "cat": "dale",
 "cuota": 1.87,
 "deporte": "NFL",
-"estado": "avisado",
+"estado": "puesta",
 "id": "3a8ff398c4",
 "inicio": "2026-12-24T21:15:00-04:00",
 "juego": "NFL|PHI|HOU|2026-12-24",
@@ -45,7 +45,7 @@
 "minima": 1.85,
 "p": 0.559,
 "pc": 0.5149,
-"puesta": null,
+"puesta": "2026-12-23T16:58:34-04:00",
 "ref": "NFL|PHI|HOU|2026-12-24|viento",
 "sin_hora": false,
 "t": "2026-12-23T16:57:35-04:00",
@@ -55,5 +55,13 @@
 "visita": "Houston Texans"
 }
 },
-"vistos": []
+"vistos": [
+"4bu6E501oTbD",
+"5fFPHGm0QkVJ",
+"b9qdQ8pwpydO",
+"5vneR2Jawov4",
+"AxtXLtsy8oGX",
+"FWNRpu6KnyRt",
+"nnumdMVE18Mx"
+]
 }
