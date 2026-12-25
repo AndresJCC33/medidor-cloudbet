@@ -1,10 +1,10 @@
 # Avisos de TriunfoBet
 
-Actualizado: 24-12-2026 22:40 (Caracas)
+Actualizado: 25-12-2026 04:08 (Caracas)
 
 | Grupo | Picks | Récord | Unidades | Valor contra el cierre |
 |---|---|---|---|---|
-| Las que pusiste | 4 | 0-0 | +0,00 | — |
-| Todos los avisados | 7 | 1-0 | +1,65 | +3,9 % (1) |
+| Las que pusiste | 4 | 1-0 | +0,87 | — |
+| Todos los avisados | 7 | 2-0 | +2,52 | +3,9 % (1) |
 
-Apuestas tuyas terminadas: 0 de 100 para sacar conclusiones. Una unidad es el monto que tú decidas, siempre el mismo.
+Apuestas tuyas terminadas: 1 de 100 para sacar conclusiones. Una unidad es el monto que tú decidas, siempre el mismo.
