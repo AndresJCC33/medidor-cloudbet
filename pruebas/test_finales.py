@@ -25,7 +25,7 @@ def corre(m, n=3):
 def pedido(j, n, quien="yo"): return dict(number=n, title="Avisar: x", body=f"juego: {j}\r\n", user=dict(login=quien))
 
 
-def nuevos(m): return [e for e in m.av.env if e["t"][0] in "✅❌⚪🏁⏸"]
+def nuevos(m): return [e for e in m.av.env if e["t"][0] in "✅❌⚪⏸" or " – " in e["t"]]
 
 
 def test_puesta_gana_al_instante_y_una_vez(m):
@@ -50,7 +50,7 @@ def test_campana(m, monkeypatch):
     assert V.atender_pedidos(m.a, lambda r, d=None: L if d is None else cerrados.append((r, d["state"])))
     assert cerrados == [("/issues/1", "closed"), ("/issues/2", "closed")] and list(m.a.d["juegos"]) == ["NFL|CAR|SEA|d"]
     assert [e["t"] for e in m.av.env] == ["🔔 Te aviso al terminar"] and m.av.env[0]["x"] == "Panthers – Seahawks · sáb 26, 5:00 pm"
-    m.t = INI + timedelta(hours=3); m.r[0] = espn(10, 13); corre(m); assert [e["t"] for e in nuevos(m)] == ["🏁 Panthers 10 – 13 Seahawks"] and not m.a.d["juegos"]
+    m.t = INI + timedelta(hours=3); m.r[0] = espn(10, 13); corre(m); assert [e["t"] for e in nuevos(m)] == ["Panthers 10 – 13 Seahawks"] and not m.a.d["juegos"]
 
 
 def test_campana_quitar(m):

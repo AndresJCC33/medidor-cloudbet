@@ -3,7 +3,7 @@
 Aparte del Centro de Mando: solo lee los archivos que esa página publica (de ahí salen también las cuotas de TriunfoBet).
 No entra a TriunfoBet, no usa tu cuenta y no apuesta: sus condiciones prohíben el software automático.
 
-Uso: python avisador.py ver | prueba | informe      (el ciclo continuo lo lleva vigia.py)
+Uso: python avisador.py ver | prueba | informe | marcador ID [mandar]      (el ciclo continuo lo lleva vigia.py)
 Variable: BOT_CANAL (canal privado de ntfy).
 """
 import json
@@ -235,6 +235,19 @@ class Avisador:
             self.guardar()
         return cambio
 
+    def marcador(self, g, o):
+        """El marcador final en imagen, con los logos: (nombre, bytes). None si no se pudo hacer: el aviso sale igual."""
+        if o["fase"] != "final":
+            return None
+        try:
+            import tarjeta
+            L, C = (self.lector.json(f"datos/{n}.json", obligatorio=False) or {} for n in ("logos", "colores"))
+            b = tarjeta.dibujar(g, o, tuple(F.corto(g["deporte"], g[k]) for k in ("local", "visita")), L.get("equipos"), C)
+            return tarjeta.nombre(b), b
+        except Exception as e:  # noqa: BLE001
+            print("sin imagen:", type(e).__name__, str(e)[:120])
+            return None
+
     def avisar_final(self, i, g, marcado, mios, otros, o, ahora):
         ps, toca, cuenta = [], marcado, ""
         if o["fase"] == "suspendido":
@@ -260,7 +273,7 @@ class Avisador:
             return True
         callado = ahora.hour >= SILENCIO[0] or ahora.hour < SILENCIO[1]
         t, x = F.mensaje(g, o, [p[:3] for p in ps], cuenta)
-        if not self.av.enviar(t, x, prioridad=2 if callado and not toca else 4 if toca else 3, abrir=F.pagina_juego()):
+        if not self.av.enviar(t, x, prioridad=2 if callado and not toca else 4 if toca else 3, abrir=F.pagina_juego(), imagen=self.marcador(g, o)):
             return False        # no salió: se reintenta en la próxima lectura
         for p in ps if o["fase"] == "final" else ():
             y = p[3]
@@ -408,7 +421,7 @@ if __name__ == "__main__":
     try:
         if a == "ver":            # qué saldría ahora, sin mandar nada
             class Mudo(B.Avisos):
-                def enviar(self, t, x, b=(), prioridad=4, abrir=None):
+                def enviar(self, t, x, b=(), prioridad=4, abrir=None, imagen=None):
                     print(f"\n{t}\n{x}\n[{' | '.join(z['label'] for z in b)}] → {abrir}")
                     return True
                 def respuestas(self, d): return []
@@ -417,6 +430,22 @@ if __name__ == "__main__":
         elif a == "prueba":
             x = armar()
             print("enviado:", x.av.enviar("🟢 Prueba de avisos", "Toca «Probar»: así vas a anotar tus apuestas.\nTocar el aviso abre TriunfoBet.", [x.av.boton("Probar", "prueba", "x", x.reloj().timestamp() + 11 * 3600)], abrir="https://triunfobet.com"))
+        elif a == "marcador":     # el aviso final de un juego ya jugado: marcador ID (lo muestra) · marcador ID mandar (lo manda)
+            import base64
+            x = Avisador(B.Avisos("", "ver"), ruta="/tmp/tb_ver.json") if sys.argv[3:] != ["mandar"] else armar()
+            H = x.lector.json("datos/analisis_historial.json")["juegos"]
+            g = next((j for j in H if j["id"] == sys.argv[2]), {})
+            e = (x.lector.json("datos/vivo_enlaces.json", obligatorio=False) or {}).get("juegos", {}).get(sys.argv[2])
+            o = F.leer(e) if e else dict(fase="final", l=g["res"][0], v=g["res"][1], pro=False, l90=None, v90=None) if g.get("res") else {}
+            if o.get("fase") != "final":
+                raise ValueError("ese juego no tiene marcador final")
+            im, (t, y) = x.marcador(g, o), F.mensaje(g, o, [])
+            print(t, "|", y, "|", im and (im[0], len(im[1])))
+            if sys.argv[3:] == ["mandar"]:
+                print("enviado:", x.av.enviar(t, y, prioridad=3, abrir=F.pagina_juego(), imagen=im))
+            elif im:
+                b = base64.b64encode(im[1]).decode()
+                print("\n".join("CRU " + b[i:i + 3000] for i in range(0, len(b), 3000)))
         elif a == "informe":
             print(armar().informe())
         else:

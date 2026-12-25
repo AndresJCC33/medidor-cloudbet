@@ -86,6 +86,13 @@ def pagina_juego():
 RES = {"GANADA": ("✅", "Se dio"), "PERDIDA": ("❌", "No se dio"), "DEVUELTA": ("⚪", "Devuelta"), "ANULADA": ("⚪", "Nula")}
 
 
+def resumen(g, o, a, b):
+    """«Final · NBA · Ganó Spurs por 2 · Total 184»; en fútbol sin diferencia ni total."""
+    l, v, fut = o["l"], o["v"], g["deporte"] == "Fútbol"
+    q = "Empate" if l == v else f"Ganó {a if l > v else b}" + ("" if fut else f" por {abs(l - v)}")
+    return " · ".join(["Final", g["liga"].split(" · ")[-1], q] + ([] if fut else [f"Total {l + v}"]))
+
+
 def mensaje(g, o, picks, cuenta=""):
     """(título, texto). g: {deporte, liga, local, visita}; picks: [(apuesta, resultado, unidades o None)] ya calificados."""
     a, b = (corto(g["deporte"], g[k]) for k in ("local", "visita"))
@@ -97,8 +104,8 @@ def mensaje(g, o, picks, cuenta=""):
     un = lambda u: "" if u is None else f" · {u:+.2f} u".replace(".", ",").replace("-", "−")  # noqa: E731
     fs = [(RES[r], pinta(espanol(ap)), un(u)) for ap, r, u in picks]
     if not fs:
-        return f"🏁 {m}", f"Final · {g['liga'].split(' · ')[-1]}"
+        return m, resumen(g, o, a, b)
     if len(fs) == 1:
         (ic, d), ap, u = fs[0]
         return f"{ic} {d}: {ap}", f"Final: {m}{u}{cuenta}"
-    return f"🏁 {m}", "\n".join(f"{ic} {ap}{u}" for (ic, _), ap, u in fs) + cuenta
+    return m, "\n".join(f"{ic} {ap}{u}" for (ic, _), ap, u in fs) + cuenta

@@ -14,4 +14,4 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q pytest && python -m pytest -q pruebas
+      - run: pip install -q pytest pillow && python -m pytest -q pruebas

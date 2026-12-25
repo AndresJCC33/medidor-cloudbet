@@ -137,9 +137,23 @@ class Avisos:
     def boton(self, nombre, accion, cosa, vence):
         return {"action": "http", "label": nombre, "url": f"{NTFY}/{self.vuelta}", "method": "POST", "body": self.ficha(accion, cosa, vence), "clear": True}
 
-    def enviar(self, titulo, texto, botones=(), prioridad=4, abrir=None):
+    def _con_imagen(self, titulo, texto, prioridad, abrir, imagen):
+        """El aviso con una imagen (nombre, bytes): ntfy la guarda 3 horas y el teléfono la baja al recibirlo."""
+        q = {"title": titulo, "message": texto, "priority": prioridad, "filename": imagen[0], **({"click": abrir} if abrir else {})}
+        req = urllib.request.Request(f"{NTFY}/{self.canal}?{urllib.parse.urlencode(q)}", data=imagen[1], method="PUT",
+                                     headers={"Content-Type": "image/png" if imagen[0].endswith("png") else "image/jpeg"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return 200 <= r.status < 300
+
+    def enviar(self, titulo, texto, botones=(), prioridad=4, abrir=None, imagen=None):
         if not self.canal:
             return False
+        if imagen and not botones:
+            try:
+                if self._con_imagen(titulo, texto, prioridad, abrir, imagen):
+                    return True
+            except (OSError, ValueError) as e:      # ntfy no aceptó la imagen: sale el aviso de siempre
+                print("imagen no enviada:", type(e).__name__, getattr(e, "code", ""))
         d = {"topic": self.canal, "title": titulo, "message": texto, "priority": prioridad, "actions": list(botones)}
         if abrir:
             d["click"] = abrir

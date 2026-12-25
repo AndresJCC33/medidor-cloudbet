@@ -13,7 +13,7 @@ INI = T0 + timedelta(hours=5)
 
 class Av(B.Avisos):
     def __init__(s): super().__init__("c", "k"); s.env, s.buzon, s.anda = [], [], True
-    def enviar(s, t, x, botones=(), prioridad=4, abrir=None): s.env.append(dict(t=t, x=x, b=list(botones), abrir=abrir)); return s.anda
+    def enviar(s, t, x, botones=(), prioridad=4, abrir=None, imagen=None): s.env.append(dict(t=t, x=x, b=list(botones), abrir=abrir, img=imagen)); return s.anda
     def respuestas(s, d): return s.buzon
     def tocar(s, nombre, ahora, i=-1):
         b = next(z for z in [e for e in s.env if any(z["label"] == nombre for z in e["b"])][i]["b"] if z["label"] == nombre)

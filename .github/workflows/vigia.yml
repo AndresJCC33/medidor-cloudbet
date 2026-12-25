@@ -19,6 +19,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Imagen de los avisos
+        continue-on-error: true   # sin esto los avisos salen igual, sin el marcador en imagen
+        run: pip install -q pillow
       - name: Vigilar
         id: v
         env:
