@@ -30,7 +30,7 @@ class Mundo:
     def __init__(s, tmp):
         s.t, s.av = T0, Av()
         s.pick = dict(juego="NFL|CAR|SEA|d", deporte="NFL", liga="NFL", inicio=INI.isoformat(), sin_hora=False, local="Carolina Panthers", visita="Seattle Seahawks", id="r1", cat="dale", tipo="precio",
-                      apuesta="Carolina Panthers gana", casa="TriunfoBet", cuota=2.8, p=.38, ev=.064, meta=dict(m="ml", lado="l"), url_tb="https://triunfobet.com/altenar#/event/9", tb=dict(conf=True))
+                      apuesta="Carolina Panthers gana", casa="TriunfoBet", cuota=2.8, p=.38, ev=.064, meta=dict(m="ml", lado="l"), url_tb="https://triunfobet.com/altenar#/event/9", tb=dict(conf=True), testigo=dict(quien="DraftKings", ev=.041))
         s.ev = dict(id=9, dep="Fútbol americano", torneo="NFL", pais="Estados Unidos", sid=75, cat=666, champ=1, inicio=INI.isoformat(), local="CAR Panthers", visita="SEA Seahawks", ml=[2.8, None, 1.45])
         s.f = {"pick_dale.json": dict(generado=T0.isoformat(), ahora=[s.pick], hist={"r1": {}}), "triunfobet.json": dict(generado=T0.isoformat(), eventos=[s.ev]), "juegos_analisis.json": dict(juegos=[]), "resultados.json": {}}
         s.ruta = str(tmp / "tb.json"); s.a = s.nuevo()
@@ -53,6 +53,7 @@ def test_aviso_completo_y_una_sola_vez(m):
     e = m.av.env[0]
     assert "Carolina Panthers gana" in e["x"] and "2.80 (+180)" in e["x"] and "paga menos de 2.72" in e["x"] and "/event/9" in e["abrir"]
     assert [b["label"] for b in e["b"]] == ["La puse", "No la puse", "Pausar"]
+    assert "Pinnacle y DraftKings de acuerdo en dos lecturas · con DraftKings: +4,1 %" in e["x"]
     assert 2.72 * .38 - 1 >= .03 > 2.70 * .38 - 1
 
 
@@ -60,9 +61,19 @@ def test_aviso_completo_y_una_sola_vez(m):
     lambda m: m.ev.update(ml=[2.6, None, 1.5]), lambda m: m.ev.update(ml=[3.5, None, 1.3]), lambda m: m.ev.update(local="GB Packers"), lambda m: m.ev.pop("ml"),
     lambda m: m.f["triunfobet.json"].update(generado=(T0 - timedelta(minutes=40)).isoformat()),
     lambda m: m.f["juegos_analisis.json"]["juegos"].append(dict(id="NFL|CAR|SEA|d", bajas_graves=dict(l=["Bryce Young: fuera"], v=[]))),
-    lambda m: m.pick.update(casa="Unibet", tb=dict(conf=False)), lambda m: m.pick.update(inicio=(T0 + timedelta(minutes=2)).isoformat()), lambda m: m.pick.update(cat="prueba")])
+    lambda m: m.pick.update(casa="Unibet", tb=dict(conf=False)), lambda m: m.pick.update(inicio=(T0 + timedelta(minutes=2)).isoformat()), lambda m: m.pick.update(cat="prueba"), lambda m: m.pick.pop("testigo")])
 def test_lo_que_no_pasa_no_suena(m, cambio):
     cambio(m); m.a.vuelta(); assert not m.av.env and not m.a.d["picks"]
+
+
+def test_viento_que_vuelve(m):
+    m.pick.update(tipo="viento"); m.pick.pop("testigo"); m.a.vuelta(); m.f["pick_dale.json"]["ahora"] = []; m.pasa(5); assert m.x()["estado"] == "caido"
+    m.f["pick_dale.json"]["ahora"] = [m.pick]; m.pasa(60); assert m.x()["estado"] == "avisado" and "VOLVIÓ" in m.av.env[-1]["t"] and m.av.env[-1]["b"]; n = len(m.av.env); m.pasa(5); assert len(m.av.env) == n
+
+
+def test_cierre_solo_posterior(m):
+    m.a.vuelta(); m.f["pick_dale.json"]["hist"]["r1"]["cierre"] = {"t": T0.isoformat(), "p": .5}; m.pasa(5); assert "pc" not in m.x()
+    m.f["pick_dale.json"]["hist"]["r1"]["cierre"] = {"t": m.t.isoformat(), "p": .4}; m.pasa(5); assert m.x()["pc"] == .4
 
 
 def test_la_puse_y_se_califica(m):

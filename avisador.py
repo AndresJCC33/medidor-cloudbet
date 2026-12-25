@@ -97,6 +97,8 @@ class Avisador:
             return v, f"cuota {v.cuota:.2f} fuera de rango"
         if vivo and vivo.get("tipo") != "viento" and vivo.get("casa") != "TriunfoBet" and (vivo.get("tb") or {}).get("conf") is not True:
             return v, "sin confirmar con un precio reciente de Pinnacle"
+        if vivo and vivo.get("tipo") == "precio" and not vivo.get("testigo"):   # 25-dic (auditoría): Pinnacle solo no basta
+            return v, "falta la doble lectura con otro precio"
         b = baja_clave(r, juegos)
         if b:
             return v, f"baja clave: {b}"
@@ -114,14 +116,15 @@ class Avisador:
         c = cuota or x["cuota"]
         return f"{x['visita']} @ {x['local']} · {hora}\n🎯 {x['apuesta']}\n💵 {c:.2f} ({B.americana(c)})"
 
-    def avisar(self, x):
+    def avisar(self, x, que="VALIDADO"):
         v = (tiempo.leer(x["inicio"]) + timedelta(hours=1)).timestamp()
         t = self.texto(x) + f"\n⛔ Si al abrir paga menos de {x['minima']:.2f} ({B.americana(x['minima'])}), no la pongas\n💰 1 unidad · valor {pct(x['valor'])}"
         if x.get("tipo") == "viento":
             t += "\n🌬 Pick por viento: lo respalda la historia" + (f". Contra Pinnacle hoy: {pct(x['cuota'] * x['pc'] - 1)}" if x.get("pc") else ", no Pinnacle")
         else:
-            t += "\n✔ Validado: cuota, línea, Pinnacle y bajas"
-        return self.av.enviar(f"{'🟡' if x['cat'] == 'oro' else '🟢'} VALIDADO · {origen.NOMBRE_CAT[x['cat']]} · {x['liga'].split(' · ')[-1]}", t,
+            w = x.get("testigo")
+            t += f"\n✔ Pinnacle y {w['quien']} de acuerdo en dos lecturas · con {w['quien']}: {pct(w['ev'])}" if w else "\n✔ Validado: cuota, línea y bajas"
+        return self.av.enviar(f"{'🟡' if x['cat'] == 'oro' else '🟢'} {que} · {origen.NOMBRE_CAT[x['cat']]} · {x['liga'].split(' · ')[-1]}", t,
                               [self.av.boton("La puse", "si", x["id"], v), self.av.boton("No la puse", "no", x["id"], v),
                                self.av.boton("Pausar", "pausar", "tb", self.reloj().timestamp() + 11 * 3600)], prioridad=5 if x["cat"] == "oro" else 4, abrir=x["url"])
 
@@ -296,13 +299,21 @@ class Avisador:
             if x:
                 if x["estado"] == "avisado":
                     x["ahora"] = v.cuota
+                elif x["estado"] == "caido" and x["tipo"] == "viento" and not hora_callada and not self.freno():   # el pronóstico volvió al rango
+                    y = dict(x, cuota=v.cuota, valor=v.valor, estado="avisado", t=tiempo.iso(ahora))
+                    y.pop("motivo", None)
+                    if self.avisar(y, "VOLVIÓ"):
+                        x.pop("motivo", None)
+                        x.update(y)
                 continue
             x = dict(id=uuid.uuid4().hex[:10], juego=r.juego, ref=r.ref, cat=r.cat, tipo=(crudo or {}).get("tipo") or "precio", deporte=r.deporte, liga=r.liga, local=r.local, visita=r.visita,
                      inicio=r.inicio, sin_hora=r.sin_hora, m=r.mercado, lado=r.lado, linea=r.linea, apuesta=r.apuesta, cuota=v.cuota, p=r.p, valor=v.valor,
                      minima=round(1.03 / r.p + 0.004999, 2), url=v.evento.url, estado="avisado", t=tiempo.iso(ahora), puesta=None)
             c = ((doc.get("hist") or {}).get(r.ref) or {}).get("cierre") or {}
-            if c.get("p"):
+            if c.get("p") and x["tipo"] == "viento":   # en los de precio solo vale el que salga después (cierres)
                 x["pc"] = c["p"]
+            if (crudo or {}).get("testigo"):
+                x["testigo"] = crudo["testigo"]
             if self.avisar(x):
                 self.d["picks"][k] = x
                 print(f"avisado: {x['apuesta']} a {x['cuota']:.2f}")
@@ -341,6 +352,8 @@ class Avisador:
         H = doc.get("hist") or {}
         for x in self.d["picks"].values():
             c = (H.get(x["ref"]) or {}).get("cierre") or {}
+            if c.get("t") and x["tipo"] != "viento" and tiempo.leer(c["t"]) <= tiempo.leer(x["t"]):
+                continue             # el mismo precio con que salió: no comprueba nada
             if c.get("p") and x.get("pc") != c["p"]:
                 x["pc"] = c["p"]
 
