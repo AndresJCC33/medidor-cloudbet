@@ -1,6 +1,8 @@
 {
 "campana": "2026-12-24T23:06:29-04:00",
-"fin": {},
+"fin": {
+"NFL|PHI|HOU|2026-12-24": "2026-12-25T00:17:17-04:00"
+},
 "juegos": {
 "NBA|NYK|SAS|2026-12-25": {
 "deporte": "NBA",
@@ -157,7 +159,7 @@
 "cat": "dale",
 "cuota": 1.87,
 "deporte": "NFL",
-"estado": "puesta",
+"estado": "terminada",
 "id": "3a8ff398c4",
 "inicio": "2026-12-24T21:15:00-04:00",
 "juego": "NFL|PHI|HOU|2026-12-24",
@@ -166,14 +168,17 @@
 "linea": 36.5,
 "local": "Philadelphia Eagles",
 "m": "tot",
+"marcador": "13-17",
 "minima": 1.85,
 "p": 0.559,
 "pc": 0.518,
 "puesta": "2026-12-23T16:58:34-04:00",
 "ref": "NFL|PHI|HOU|2026-12-24|viento",
+"resultado": "GANADA",
 "sin_hora": false,
 "t": "2026-12-23T16:57:35-04:00",
 "tipo": "viento",
+"u": 0.87,
 "url": "https://triunfobet.com/altenar#/sport/75/category/666/championship/3281/event/16523366",
 "valor": 0.0453,
 "visita": "Houston Texans"
