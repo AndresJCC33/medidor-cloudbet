@@ -1,5 +1,5 @@
 {
-"leido": 1798068957,
+"leido": 1798158835,
 "pausa": null,
 "picks": {
 "NBA|GSW|DEN|2026-12-25|ml|l|": {
@@ -7,7 +7,7 @@
 "cat": "dale",
 "cuota": 2.8,
 "deporte": "NBA",
-"estado": "avisado",
+"estado": "puesta",
 "id": "ff7292c7bf",
 "inicio": "2026-12-25T23:30:00-04:00",
 "juego": "NBA|GSW|DEN|2026-12-25",
@@ -19,7 +19,7 @@
 "minima": 2.57,
 "p": 0.401,
 "pc": 0.401,
-"puesta": null,
+"puesta": "2026-12-24T20:34:04-04:00",
 "ref": "NBA|GSW|DEN|2026-12-25|Golden State Warriors gana",
 "sin_hora": false,
 "t": "2026-12-24T20:32:46-04:00",
@@ -201,6 +201,7 @@
 "AxtXLtsy8oGX",
 "FWNRpu6KnyRt",
 "nnumdMVE18Mx",
-"QpUxiPWtC064"
+"QpUxiPWtC064",
+"FSNqO7x43AgQ"
 ]
 }
