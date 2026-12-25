@@ -8,6 +8,7 @@ Variable: BOT_CANAL (canal privado de ntfy).
 """
 import json
 import os
+import re
 import sys
 import uuid
 from datetime import timedelta
@@ -133,9 +134,6 @@ class Avisador:
             self.d["vistos"] = (self.d["vistos"] + [m.get("id")])[-200:]
             self.d["leido"] = max(self.d["leido"], int(m.get("time") or 0))
             cambio = True
-            if m.get("topic") and m["topic"] == self.av.campana:
-                self.campana(m.get("message"), ahora)
-                continue
             f = self.av.leer_ficha(m.get("message"), ahora)
             if not f:
                 continue
@@ -157,6 +155,8 @@ class Avisador:
             elif accion == "reanudar" and cosa == self.d["pausa"]:
                 self.d["pausa"] = None
                 self.av.enviar("▶️ Avisos encendidos", "Vuelven a llegar los picks validados.", prioridad=3)
+            elif accion == "quitar":
+                self.d["juegos"] = {i: g for i, g in self.d["juegos"].items() if g.get("k") != cosa}
             elif accion == "prueba":
                 self.av.enviar("✅ Los botones funcionan", "Así se anotan tus apuestas.", prioridad=3)
         if cambio:
@@ -164,32 +164,29 @@ class Avisador:
         return cambio
 
     # ---- juegos marcados con la campana y resultado al terminar
-    def campana(self, txt, ahora):
-        """La página manda {"j": id del juego, "v": 1 o 0}. Solo vale un juego que esté publicado en el Centro de Mando."""
-        try:
-            d = json.loads(txt)
-            i, v = str(d["j"]), bool(d["v"])
-        except (ValueError, KeyError, TypeError):
-            return
-        if not v:
-            self.d["juegos"].pop(i, None)
-        elif i in self.cat and len(self.d["juegos"]) < 60:
-            g = self.cat[i]
-            self.d["juegos"][i] = {k: g[k] for k in ("deporte", "liga", "local", "visita", "inicio")}
-        elif i not in self.cat:
-            print("campana: juego desconocido")
-
-    def bienvenida(self):
-        """Una sola vez: el enlace que enciende la campana en su teléfono."""
-        if self.d.get("campana") or not self.av.campana:
-            return False
-        k = self.av.campana
-        if self.av.enviar("🔔 Enciende la campana de los juegos", "Toca este aviso para encenderla. Si usas la página como app, abre un juego, toca la campana y pega este código:\n" + k,
-                          prioridad=3, abrir=f"https://andresjcc33.github.io/centro-mando-web/#avisos={k}"):
-            self.d["campana"] = tiempo.iso(self.reloj())
+    def pedidos(self, lista, dueno):
+        """Los pedidos de la campana llegan como issues del repositorio (la página abre uno ya escrito y Andrés toca «Create»: ntfy no
+        acepta envíos desde páginas web). Solo valen los suyos y de un juego publicado. Devuelve los números que hay que cerrar."""
+        ahora, listos = self.reloj(), []
+        for x in lista or []:
+            m = re.search(r"^juego: (.+)$", str(x.get("body") or ""), re.M)
+            if (x.get("user") or {}).get("login") != dueno or not str(x.get("title")).startswith("Avisar: ") or not m or "pull_request" in x:
+                continue
+            i, g = m[1].strip(), self.cat.get(m[1].strip())
+            if not self.cat:
+                break            # todavía no se han leído los juegos: en la próxima
+            if g and i not in self.d["juegos"] and len(self.d["juegos"]) < 60:
+                q = dict({k: g[k] for k in ("deporte", "liga", "local", "visita", "inicio")}, k=uuid.uuid4().hex[:10])
+                h = tiempo.leer(q["inicio"])
+                a, b = (F.corto(q["deporte"], q[k]) for k in ("local", "visita"))
+                if not self.av.enviar("🔔 Te aviso al terminar", f"{a} – {b} · {DIAS[h.weekday()]} {h.day}, {h.hour % 12 or 12}:{h:%M} {'am' if h.hour < 12 else 'pm'}",
+                                      [self.av.boton("Quitar", "quitar", q["k"], (h + timedelta(hours=6)).timestamp())], prioridad=3, abrir=F.pagina_juego()):
+                    continue
+                self.d["juegos"][i] = q
+            listos.append(x["number"])
+        if listos:
             self.guardar()
-            return True
-        return False
+        return listos
 
     def pendientes(self, ahora):
         """{id: (juego, marcado, [picks tuyos], [picks del Centro])} de lo que ya empezó y falta avisar."""

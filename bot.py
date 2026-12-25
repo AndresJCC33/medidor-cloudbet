@@ -120,8 +120,6 @@ class Avisos:
         self.canal = (canal or "").strip()
         self.llave = hashlib.sha256(b"firma-bot|" + clave.encode()).digest()
         self.vuelta = f"{self.canal}-r{self._f('canal')[:12]}" if self.canal else ""
-        # el canal de la campana de la página: no deja ver el de los avisos ni firmar respuestas
-        self.campana = f"cmj{self._f('campana')[:24]}" if self.canal else ""
 
     def _f(self, t):
         return hmac.new(self.llave, t.encode(), hashlib.sha256).hexdigest()
@@ -157,7 +155,7 @@ class Avisos:
         if not self.canal:
             return []
         try:
-            with urllib.request.urlopen(f"{NTFY}/{self.vuelta},{self.campana}/json?poll=1&since={int(desde)}", timeout=20) as r:
+            with urllib.request.urlopen(f"{NTFY}/{self.vuelta}/json?poll=1&since={int(desde)}", timeout=20) as r:
                 return [m for m in (json.loads(x) for x in r.read().decode("utf-8").splitlines() if x.strip()) if m.get("event") == "message"]
         except (OSError, ValueError) as e:
             print("no pude leer respuestas:", type(e).__name__)

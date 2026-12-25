@@ -2,7 +2,7 @@
 
 El marcador sale de ESPN (statsapi.mlb.com para la LVBP): gratis y sin claves. Se mira cada minuto, y cada 15 segundos al final del
 juego. Un final se da por bueno cuando dos lecturas seguidas dicen lo mismo, por si corrigen la última jugada.
-Lo que llega del canal de la campana no se cree: solo vale si es un juego de los que publica el Centro de Mando.
+La campana abre un pedido en GitHub: solo vale si es de Andrés y de un juego que publica el Centro de Mando.
 """
 import json
 import re

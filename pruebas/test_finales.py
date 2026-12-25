@@ -1,6 +1,7 @@
 import json
 from datetime import timedelta
 import finales as F
+import vigia as V
 from test_avisador import INI, T0, m  # noqa: F401
 
 
@@ -21,8 +22,7 @@ def corre(m, n=3):
         m.t += timedelta(seconds=60); m.a.finales()
 
 
-def campana(m, j, v, n):
-    m.av.buzon.append(dict(id=f"c{n}", time=int(m.t.timestamp()), topic=m.av.campana, message=json.dumps(dict(j=j, v=v))))
+def pedido(j, n, quien="yo"): return dict(number=n, title="Avisar: x", body=f"juego: {j}\r\n", user=dict(login=quien))
 
 
 def nuevos(m): return [e for e in m.av.env if e["t"][0] in "✅❌⚪🏁⏸"]
@@ -43,14 +43,18 @@ def test_marcador_corregido(m):
     corre(m, 1); assert nuevos(m)[0]["t"].startswith("❌ No se dio")
 
 
-def test_campana(m):
-    listo(m); m.f["pick_dale.json"]["ahora"] = []; m.a.vuelta(); campana(m, "NFL|CAR|SEA|d", 1, 1); campana(m, "INVENTADO", 1, 2); m.a.atender()
-    assert list(m.a.d["juegos"]) == ["NFL|CAR|SEA|d"]
+def test_campana(m, monkeypatch):
+    listo(m); m.f["pick_dale.json"]["ahora"] = []; L = [pedido("NFL|CAR|SEA|d", 1), pedido("INVENTADO", 2), pedido("NFL|CAR|SEA|d", 3, "otro")]
+    assert m.a.pedidos(L, "yo") == []                                  # aún sin juegos leídos: espera
+    m.a.vuelta(); cerrados = []; monkeypatch.setenv("GITHUB_TOKEN", "t"); monkeypatch.setenv("GITHUB_REPOSITORY", "yo/r")
+    assert V.atender_pedidos(m.a, lambda r, d=None: L if d is None else cerrados.append((r, d["state"])))
+    assert cerrados == [("/issues/1", "closed"), ("/issues/2", "closed")] and list(m.a.d["juegos"]) == ["NFL|CAR|SEA|d"]
+    assert [e["t"] for e in m.av.env] == ["🔔 Te aviso al terminar"] and m.av.env[0]["x"] == "Panthers – Seahawks · sáb 26, 5:00 pm"
     m.t = INI + timedelta(hours=3); m.r[0] = espn(10, 13); corre(m); assert [e["t"] for e in nuevos(m)] == ["🏁 Panthers 10 – 13 Seahawks"] and not m.a.d["juegos"]
 
 
-def test_campana_apagada(m):
-    listo(m); m.f["pick_dale.json"]["ahora"] = []; m.a.vuelta(); campana(m, "NFL|CAR|SEA|d", 1, 1); campana(m, "NFL|CAR|SEA|d", 0, 2); m.av.buzon.append(dict(id="x", time=1, topic=m.av.campana, message="[1]")); m.a.atender()
+def test_campana_quitar(m):
+    listo(m); m.f["pick_dale.json"]["ahora"] = []; m.a.vuelta(); m.a.pedidos([pedido("NFL|CAR|SEA|d", 1)], "yo"); m.av.tocar("Quitar", m.t); m.a.atender(); assert not m.a.d["juegos"]
     m.t = INI + timedelta(hours=3); m.r[0] = espn(10, 13); corre(m); assert not nuevos(m)
 
 
@@ -82,8 +86,3 @@ def test_lecturas():
     assert F.se_dio("hcp", "v", 3.0, "NFL", dict(l=20, v=24, pro=False, l90=None, v90=None)) == "GANADA"
     assert F.se_dio("hcp", "l", -4.0, "NFL", dict(l=24, v=20, pro=False, l90=None, v90=None)) == "DEVUELTA"
     j = dict(dates=[dict(games=[dict(status=dict(abstractGameState="Final", detailedState="Postponed"), teams=dict(home={}, away={}))])]); assert r("mlb/1", j)["fase"] == "suspendido"
-
-
-def test_bienvenida_una_vez(m):
-    m.a.bienvenida(); m.a.bienvenida(); e = [e for e in m.av.env if "campana" in e["t"]]; assert len(e) == 1 and m.av.campana in e[0]["x"] and e[0]["abrir"].endswith("#avisos=" + m.av.campana)
-    assert m.av.campana.startswith("cmj") and len(m.av.campana) == 27 and "campana" in json.dumps(m.a.d) and m.av.campana not in json.dumps(m.a.d)

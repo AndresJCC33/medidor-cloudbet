@@ -26,6 +26,25 @@ def ultima_version():
         return r.read().decode().strip()
 
 
+def api(ruta, datos=None):
+    h = {"Accept": "application/vnd.github+json", "User-Agent": "vigia/1.0", "Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]}
+    r = urllib.request.Request("https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"] + ruta, headers=h,
+                               data=None if datos is None else json.dumps(datos).encode(), method="GET" if datos is None else "PATCH")
+    with urllib.request.urlopen(r, timeout=20) as f:
+        return json.loads(f.read() or b"null")
+
+
+def atender_pedidos(x, api=api):
+    """Los juegos marcados con la campana de la página. True si hubo alguno."""
+    if not os.environ.get("GITHUB_TOKEN") or not os.environ.get("GITHUB_REPOSITORY"):
+        return False
+    dueno = os.environ["GITHUB_REPOSITORY"].split("/")[0]
+    ns = x.pedidos(api(f"/issues?state=open&per_page=30&creator={dueno}"), dueno)
+    for n in ns:
+        api(f"/issues/{n}", {"state": "closed"})
+    return bool(ns)
+
+
 def guardar_en_github(que):
     g = lambda *a: subprocess.run(["git", *a], cwd=AQUI, capture_output=True, text=True)
     g("add", "-A", "datos", "TRIUNFOBET.md", "INFORME.md")
@@ -73,7 +92,7 @@ def main(minutos=DURA_MIN):
         t = time.time()
         try:
             cambio = paso(x, m, t)
-            cambio = x.finales() | x.bienvenida() | bool(cambio)
+            cambio = x.finales() | atender_pedidos(x) | bool(cambio)
             # la señal va después de una vuelta buena: si las vueltas fallan, el Centro de Mando toma el relevo
             if senal(m, t) or cambio:
                 guardar_en_github("Avisos y mediciones")
