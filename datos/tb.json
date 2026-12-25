@@ -1,18 +1,10 @@
 {
 "campana": "2026-12-24T23:06:29-04:00",
 "fin": {
+"NBA|NYK|SAS|2026-12-25": "2026-12-25T15:50:18-04:00",
 "NFL|PHI|HOU|2026-12-24": "2026-12-25T00:17:17-04:00"
 },
-"juegos": {
-"NBA|NYK|SAS|2026-12-25": {
-"deporte": "NBA",
-"inicio": "2026-12-25T13:00-04:00",
-"k": "1ca88012e9",
-"liga": "NBA",
-"local": "New York Knicks",
-"visita": "San Antonio Spurs"
-}
-},
+"juegos": {},
 "leido": 1798158835,
 "pausa": null,
 "picks": {
