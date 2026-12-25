@@ -13,6 +13,7 @@ import uuid
 from datetime import timedelta
 
 import bot as B
+import finales as F
 from tb import destino, mercados, nombres, origen, tiempo, validador
 from tb.red import DatosMalos, Lector, SinConexion
 
@@ -52,9 +53,10 @@ class Avisador:
         self.av, self.reloj, self.ruta = avisos, reloj, ruta or ESTADO
         self.lector = lector or Lector(base)
         self.d = json.load(open(self.ruta, encoding="utf-8")) if os.path.exists(self.ruta) else {}
-        for k, v in (("picks", {}), ("pausa", None), ("vistos", []), ("leido", 0)):
+        for k, v in (("picks", {}), ("pausa", None), ("vistos", []), ("leido", 0), ("juegos", {}), ("fin", {})):
             self.d.setdefault(k, v)
         self.vio = {}
+        self.enlaces, self.cat, self.hist, self.mira, self.abrir = {}, {}, {}, {}, F.bajar
 
     def base(self, url):
         """Fija la versión exacta de los datos (para no leer una copia vieja)."""
@@ -131,6 +133,9 @@ class Avisador:
             self.d["vistos"] = (self.d["vistos"] + [m.get("id")])[-200:]
             self.d["leido"] = max(self.d["leido"], int(m.get("time") or 0))
             cambio = True
+            if m.get("topic") and m["topic"] == self.av.campana:
+                self.campana(m.get("message"), ahora)
+                continue
             f = self.av.leer_ficha(m.get("message"), ahora)
             if not f:
                 continue
@@ -158,10 +163,122 @@ class Avisador:
             self.guardar()
         return cambio
 
+    # ---- juegos marcados con la campana y resultado al terminar
+    def campana(self, txt, ahora):
+        """La página manda {"j": id del juego, "v": 1 o 0}. Solo vale un juego que esté publicado en el Centro de Mando."""
+        try:
+            d = json.loads(txt)
+            i, v = str(d["j"]), bool(d["v"])
+        except (ValueError, KeyError, TypeError):
+            return
+        if not v:
+            self.d["juegos"].pop(i, None)
+        elif i in self.cat and len(self.d["juegos"]) < 60:
+            g = self.cat[i]
+            self.d["juegos"][i] = {k: g[k] for k in ("deporte", "liga", "local", "visita", "inicio")}
+        elif i not in self.cat:
+            print("campana: juego desconocido")
+
+    def bienvenida(self):
+        """Una sola vez: el enlace que enciende la campana en su teléfono."""
+        if self.d.get("campana") or not self.av.campana:
+            return False
+        k = self.av.campana
+        if self.av.enviar("🔔 Enciende la campana de los juegos", "Toca este aviso para encenderla. Si usas la página como app, abre un juego, toca la campana y pega este código:\n" + k,
+                          prioridad=3, abrir=f"https://andresjcc33.github.io/centro-mando-web/#avisos={k}"):
+            self.d["campana"] = tiempo.iso(self.reloj())
+            self.guardar()
+            return True
+        return False
+
+    def pendientes(self, ahora):
+        """{id: (juego, marcado, [picks tuyos], [picks del Centro])} de lo que ya empezó y falta avisar."""
+        out = {}
+        def pon(i, g):
+            if not i or i in self.d["fin"] or not g.get("inicio") or g.get("sin_hora"):
+                return None
+            t = tiempo.minutos(tiempo.leer(g["inicio"]), ahora)
+            return out.setdefault(i, (g, i in self.d["juegos"], [], [])) if 0 <= t <= 8 * 60 else None
+        for i, g in self.d["juegos"].items():
+            pon(i, g)
+        for x in self.d["picks"].values():
+            if "u" not in x and x["estado"] in ("puesta", "avisado", "sin respuesta"):
+                o = pon(x["juego"], x)
+                if o:
+                    o[2].append(x)
+        for h in self.hist.values():
+            if (h.get("cat") in ("oro", "dale", "pick", "verde") and h.get("tipo") != "jugador" and h.get("estado") in ("vivo", "jugado") and h.get("resultado") == "PENDIENTE"
+                    and (h.get("casa") == "TriunfoBet" or h.get("en_tb"))):
+                o = pon(h.get("juego"), h)
+                if o and not any(F.espanol(x["apuesta"]) == F.espanol(h["apuesta"]) for x in [*o[2], *o[3]]):
+                    o[3].append(h)
+        return out
+
+    def finales(self):
+        """Mira los juegos en curso que importan y avisa el que acaba de terminar. True si hay algo que guardar."""
+        ahora, cambio = self.reloj(), False
+        for i, (g, marcado, mios, otros) in self.pendientes(ahora).items():
+            e, m = self.enlaces.get(i), self.mira.setdefault(i, {"t": 0, "o": None})
+            if not e or ahora.timestamp() - m["t"] < (12 if (m["o"] or {}).get("fase") in ("cerca", "final", "suspendido") else 55):
+                continue
+            m["t"], antes = ahora.timestamp(), m["o"]
+            try:
+                o = m["o"] = F.leer(e, self.abrir)
+            except Exception as x:  # noqa: BLE001  una lectura mala no frena a las demás
+                print("marcador:", type(x).__name__)
+                continue
+            if o["fase"] not in ("final", "suspendido") or o != antes:       # dos lecturas iguales
+                continue
+            if self.avisar_final(i, g, marcado, mios, otros, o, ahora):
+                cambio = True
+        if cambio:
+            self.guardar()
+        return cambio
+
+    def avisar_final(self, i, g, marcado, mios, otros, o, ahora):
+        ps, toca, cuenta = [], marcado, ""
+        if o["fase"] == "suspendido":
+            ps, toca = [(x["apuesta"], "ANULADA", None) for x in mios if x["estado"] == "puesta"], marcado or any(x["estado"] == "puesta" for x in mios)
+        else:
+            for x in mios:
+                r = F.se_dio(x["m"], x["lado"], x["linea"], x["deporte"], o)
+                if r:
+                    u = round(x["cuota"] - 1, 3) if r == "GANADA" else -1.0 if r == "PERDIDA" else 0.0
+                    ps.append((x["apuesta"], r, u if x["estado"] == "puesta" else None, x))
+            for h in otros:
+                k = h.get("meta") or {}
+                r = F.se_dio(k.get("m"), k.get("lado"), k.get("linea"), h["deporte"], o)
+                if r:
+                    ps.append((h["apuesta"], r, None, None))
+            tuyas = [(p[2], p[3]) for p in ps if p[2] is not None]
+            toca = toca or bool(tuyas)
+            if tuyas:
+                T = [y["u"] for y in self.puestas() if y["estado"] == "terminada"] + [u for u, _ in tuyas]
+                cuenta = f"\nVas {sum(T):+.2f} u en {len(T)} apuesta{"s" * (len(T) > 1)}".replace(".", ",").replace("-", "−")
+        if not ps and not marcado:
+            self.d["fin"][i] = tiempo.iso(ahora)
+            return True
+        callado = ahora.hour >= SILENCIO[0] or ahora.hour < SILENCIO[1]
+        t, x = F.mensaje(g, o, [p[:3] for p in ps], cuenta)
+        if not self.av.enviar(t, x, prioridad=2 if callado and not toca else 4 if toca else 3, abrir=F.pagina_juego()):
+            return False        # no salió: se reintenta en la próxima lectura
+        for p in ps if o["fase"] == "final" else ():
+            y = p[3]
+            if y:
+                y.update(resultado=p[1], marcador=f"{o['l']}-{o['v']}", u=p[2] if p[2] is not None else round(y["cuota"] - 1, 3) if p[1] == "GANADA" else -1.0 if p[1] == "PERDIDA" else 0.0)
+                if y["estado"] == "puesta":
+                    y["estado"] = "terminada"
+        self.d["fin"][i] = tiempo.iso(ahora)
+        self.d["juegos"].pop(i, None)
+        print("final avisado:", i)
+        return True
+
     # ---- una vuelta
     def vuelta(self):
         ahora, antes = self.reloj(), json.dumps(self.d, sort_keys=True)
         L, cart, juegos, doc = self.leer()
+        self.cat, self.hist = {g["id"]: g for g in juegos if g.get("id")}, doc.get("hist") or {}
+        self.enlaces = (self.lector.json("datos/vivo_enlaces.json", obligatorio=False) or {}).get("juegos") or self.enlaces
         crudos = {h.get("id"): h for h in doc.get("ahora") or []}
         vivas = {}
         hora_callada = ahora.hour >= SILENCIO[0] or ahora.hour < SILENCIO[1]
@@ -197,6 +314,8 @@ class Avisador:
         self.calificar(ahora)
         lim = ahora - timedelta(days=200)
         self.d["picks"] = {k: x for k, x in self.d["picks"].items() if tiempo.leer(x["t"]) > lim}
+        self.d["fin"] = {k: t for k, t in self.d["fin"].items() if tiempo.leer(t) > ahora - timedelta(days=2)}
+        self.d["juegos"] = {k: g for k, g in self.d["juegos"].items() if tiempo.leer(g["inicio"]) > ahora - timedelta(hours=12)}
         if json.dumps(self.d, sort_keys=True) != antes:
             self.guardar()
             with open(INFORME if self.ruta == ESTADO else self.ruta + ".md", "w", encoding="utf-8") as f:

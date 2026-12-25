@@ -1,7 +1,7 @@
 """Vigía: un proceso que corre casi 6 horas y se releva solo (el horario programado de GitHub se atrasa o no dispara).
 
 Cada minuto: lee lo que tocaste en los avisos y mira si el Centro de Mando publicó datos nuevos. Si los hay (o cada 5 minutos),
-revisa los picks de TriunfoBet.
+revisa los picks de TriunfoBet. Cada 15 segundos mira si terminó un juego con pick o marcado con la campana (finales.py).
 """
 import json
 import os
@@ -73,6 +73,7 @@ def main(minutos=DURA_MIN):
         t = time.time()
         try:
             cambio = paso(x, m, t)
+            cambio = x.finales() | x.bienvenida() | bool(cambio)
             # la señal va después de una vuelta buena: si las vueltas fallan, el Centro de Mando toma el relevo
             if senal(m, t) or cambio:
                 guardar_en_github("Avisos y mediciones")
@@ -82,7 +83,7 @@ def main(minutos=DURA_MIN):
         while time.time() - t < 60 and time.time() < fin:
             time.sleep(15)
             try:
-                if x.atender():
+                if x.atender() | x.finales():
                     guardar_en_github("Avisos y mediciones")
             except Exception as e:  # noqa: BLE001
                 print(time.strftime("%H:%M"), "fallo al leer botones:", type(e).__name__, flush=True)
