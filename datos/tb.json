@@ -7,7 +7,16 @@
 "NFL|PHI|HOU|2026-12-24": "2026-12-25T00:17:17-04:00",
 "NFL|SEA|LA|2026-12-25": "2026-12-26T00:17:54-04:00"
 },
-"juegos": {},
+"juegos": {
+"F|Ipswich Town|Brentford|2026-12-26": {
+"deporte": "Fútbol",
+"inicio": "2026-12-26T11:00-04:00",
+"k": "38de8d6ecc",
+"liga": "Inglaterra · Premier League",
+"local": "Ipswich Town",
+"visita": "Brentford"
+}
+},
 "leido": 1798158835,
 "pausa": null,
 "picks": {
