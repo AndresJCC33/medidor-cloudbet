@@ -74,6 +74,13 @@ def test_suspendido_y_fallo(m):
     m.r[0] = espn(0, 0, name="STATUS_POSTPONED", ok=False); corre(m); assert nuevos(m)[0]["t"].startswith("⏸") and "u" not in m.x()
 
 
+def test_suspendido_que_sigue_avisa_tambien_el_final(m):
+    listo(m); m.a.vuelta(); m.av.tocar("La puse", m.t); m.pasa(1); m.t = INI + timedelta(hours=1)
+    m.r[0] = espn(0, 0, name="STATUS_ABANDONED", ok=False); corre(m, 9); assert [e["t"][0] for e in nuevos(m)] == ["⏸"]     # una sola vez
+    m.pasa(1); m.r[0] = espn(7, 0, "in", 2, ok=False); corre(m, 6); m.r[0] = espn(24, 20); corre(m, 4)
+    assert [e["t"][0] for e in nuevos(m)] == ["⏸", "✅"] and m.x()["estado"] == "terminada"
+
+
 def test_si_no_sale_reintenta(m):
     listo(m); m.a.vuelta(); m.av.tocar("La puse", m.t); m.pasa(1); m.t = INI + timedelta(hours=3); m.r[0] = espn(24, 13); m.av.anda = False; corre(m); assert "u" not in m.x()
     m.av.anda = True; corre(m); assert m.x()["estado"] == "terminada"

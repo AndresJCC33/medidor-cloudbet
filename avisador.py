@@ -54,7 +54,7 @@ class Avisador:
         self.av, self.reloj, self.ruta = avisos, reloj, ruta or ESTADO
         self.lector = lector or Lector(base)
         self.d = json.load(open(self.ruta, encoding="utf-8")) if os.path.exists(self.ruta) else {}
-        for k, v in (("picks", {}), ("pausa", None), ("vistos", []), ("leido", 0), ("juegos", {}), ("fin", {})):
+        for k, v in (("picks", {}), ("pausa", None), ("vistos", []), ("leido", 0), ("juegos", {}), ("fin", {}), ("susp", {})):
             self.d.setdefault(k, v)
         self.vio = {}
         self.enlaces, self.cat, self.hist, self.mira, self.abrir = {}, {}, {}, {}, F.bajar
@@ -219,7 +219,7 @@ class Avisador:
         ahora, cambio = self.reloj(), False
         for i, (g, marcado, mios, otros) in self.pendientes(ahora).items():
             e, m = self.enlaces.get(i), self.mira.setdefault(i, {"t": 0, "o": None})
-            if not e or ahora.timestamp() - m["t"] < (12 if (m["o"] or {}).get("fase") in ("cerca", "final", "suspendido") else 55):
+            if not e or ahora.timestamp() - m["t"] < (170 if i in self.d["susp"] and (m["o"] or {}).get("fase") == "suspendido" else 12 if (m["o"] or {}).get("fase") in ("cerca", "final", "suspendido") else 55):
                 continue
             m["t"], antes = ahora.timestamp(), m["o"]
             try:
@@ -228,6 +228,8 @@ class Avisador:
                 print("marcador:", type(x).__name__)
                 continue
             if o["fase"] not in ("final", "suspendido") or o != antes:       # dos lecturas iguales
+                continue
+            if o["fase"] == "suspendido" and i in self.d["susp"]:            # ya se dijo: puede seguir otro rato, y entonces sí llega el final
                 continue
             if self.avisar_final(i, g, marcado, mios, otros, o, ahora):
                 cambio = True
@@ -269,13 +271,16 @@ class Avisador:
                 T = [y["u"] for y in self.puestas() if y["estado"] == "terminada"] + [u for u, _ in tuyas]
                 cuenta = f"\nVas {sum(T):+.2f} u en {len(T)} apuesta{"s" * (len(T) > 1)}".replace(".", ",").replace("-", "−")
         if not ps and not marcado:
-            self.d["fin"][i] = tiempo.iso(ahora)
+            self.d["susp" if o["fase"] == "suspendido" else "fin"][i] = tiempo.iso(ahora)
             return True
         callado = ahora.hour >= SILENCIO[0] or ahora.hour < SILENCIO[1]
         t, x = F.mensaje(g, o, [p[:3] for p in ps], cuenta)
         if not self.av.enviar(t, x, prioridad=2 if callado and not toca else 4 if toca else 3, abrir=F.pagina_juego(), imagen=self.marcador(g, o)):
             return False        # no salió: se reintenta en la próxima lectura
-        for p in ps if o["fase"] == "final" else ():
+        if o["fase"] == "suspendido":
+            self.d["susp"][i] = tiempo.iso(ahora)
+            return True
+        for p in ps:
             y = p[3]
             if y:
                 y.update(resultado=p[1], marcador=f"{o['l']}-{o['v']}", u=p[2] if p[2] is not None else round(y["cuota"] - 1, 3) if p[1] == "GANADA" else -1.0 if p[1] == "PERDIDA" else 0.0)
@@ -335,7 +340,8 @@ class Avisador:
         self.calificar(ahora)
         lim = ahora - timedelta(days=200)
         self.d["picks"] = {k: x for k, x in self.d["picks"].items() if tiempo.leer(x["t"]) > lim}
-        self.d["fin"] = {k: t for k, t in self.d["fin"].items() if tiempo.leer(t) > ahora - timedelta(days=2)}
+        for c in ("fin", "susp"):
+            self.d[c] = {k: t for k, t in self.d[c].items() if tiempo.leer(t) > ahora - timedelta(days=2)}
         self.d["juegos"] = {k: g for k, g in self.d["juegos"].items() if tiempo.leer(g["inicio"]) > ahora - timedelta(hours=12)}
         if json.dumps(self.d, sort_keys=True) != antes:
             self.guardar()

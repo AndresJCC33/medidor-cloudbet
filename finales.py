@@ -98,7 +98,7 @@ def mensaje(g, o, picks, cuenta=""):
     a, b = (corto(g["deporte"], g[k]) for k in ("local", "visita"))
     m = f"{a} {o['l']} – {o['v']} {b}"
     if o["fase"] == "suspendido":
-        return "⏸ Aplazado o suspendido", f"{a} – {b}\nNo terminó. Revisa cómo queda tu apuesta en TriunfoBet." if picks else f"{a} – {b}"
+        return "⏸ Aplazado o suspendido", f"{a} – {b}\nSi sigue hoy, te aviso el final." + ("\nRevisa cómo queda tu apuesta en TriunfoBet." if picks else "")
     m += f" (90 min: {o['l90']} – {o['v90']})" if o["pro"] and o["l90"] is not None else ""
     pinta = lambda t: next((t.replace(g[k], c) for k, c in (("local", a), ("visita", b)) if g[k] in t), t)  # noqa: E731
     un = lambda u: "" if u is None else f" · {u:+.2f} u".replace(".", ",").replace("-", "−")  # noqa: E731
