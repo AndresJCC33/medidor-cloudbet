@@ -111,7 +111,8 @@ def dibujar(g, o, corto, logos=None, colores=None, abrir=bajar):
         while f.getlength(nb) > 462 and n > 34:
             n -= 2
             f = letra(n)
-        d.text((44 if k == "l" else W - 44, 540), nb, font=f, fill=tinta, anchor=an)
+        d.text((44 if k == "l" else W - 44, 508), nb, font=f, fill=tinta, anchor=an)
+        d.text((46 if k == "l" else W - 46, 567), "Local" if k == "l" else "Visitante", font=letra(36), fill=(214, 218, 226), anchor=an)
     f = letra(42)
     a = f.getlength("FINAL") / 2 + 26
     d.rounded_rectangle([600 - a, 36, 600 + a, 98], 31, fill=(8, 9, 12, 225))

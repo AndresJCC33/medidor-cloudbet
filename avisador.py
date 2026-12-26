@@ -114,7 +114,7 @@ class Avisador:
         h = tiempo.leer(x["inicio"])
         hora = f"{DIAS[h.weekday()]} {h.day}" + ("" if x.get("sin_hora") else f", {h.hour % 12 or 12}:{h:%M} {'am' if h.hour < 12 else 'pm'}")
         c = cuota or x["cuota"]
-        return f"{x['visita']} @ {x['local']} · {hora}\n🎯 {x['apuesta']}\n💵 {c:.2f} ({B.americana(c)})"
+        return f"{x['local']} 🏠 vs {x['visita']} · {hora}\n🎯 {x['apuesta']}\n💵 {c:.2f} ({B.americana(c)})"
 
     def avisar(self, x, que="VALIDADO"):
         v = (tiempo.leer(x["inicio"]) + timedelta(hours=1)).timestamp()
@@ -182,7 +182,7 @@ class Avisador:
                 q = dict({k: g[k] for k in ("deporte", "liga", "local", "visita", "inicio")}, k=uuid.uuid4().hex[:10])
                 h = tiempo.leer(q["inicio"])
                 a, b = (F.corto(q["deporte"], q[k]) for k in ("local", "visita"))
-                if not self.av.enviar("🔔 Te aviso al terminar", f"{a} – {b} · {DIAS[h.weekday()]} {h.day}, {h.hour % 12 or 12}:{h:%M} {'am' if h.hour < 12 else 'pm'}",
+                if not self.av.enviar("🔔 Te aviso al terminar", f"{a} 🏠 – {b} · {DIAS[h.weekday()]} {h.day}, {h.hour % 12 or 12}:{h:%M} {'am' if h.hour < 12 else 'pm'}",
                                       [self.av.boton("Quitar", "quitar", q["k"], (h + timedelta(hours=6)).timestamp())], prioridad=3, abrir=F.pagina_juego()):
                     continue
                 self.d["juegos"][i] = q
@@ -395,7 +395,7 @@ class Avisador:
                 x["estado"] = "terminada"
                 T = [y for y in self.puestas() if y["estado"] == "terminada"]
                 self.av.enviar(("🟢 Ganada" if x["u"] > 0 else "🔴 Perdida" if x["u"] < 0 else "⚪ Devuelta") + f" {x['u']:+.2f} u".replace(".", ","),
-                               f"{x['apuesta']} · {x['visita']} @ {x['local']}\nMarcador {gl}-{gv} (local primero)\nVas {sum(y['u'] for y in T):+.2f} u en {len(T)} apuestas".replace("+-", "-"), prioridad=3)
+                               f"{x['apuesta']} · {x['local']} 🏠 {gl} – {gv} {x['visita']}\nVas {sum(y['u'] for y in T):+.2f} u en {len(T)} apuestas".replace("+-", "-"), prioridad=3)
 
     def informe(self):
         def fila(n, xs):

@@ -49,7 +49,7 @@ def test_campana(m, monkeypatch):
     m.a.vuelta(); cerrados = []; monkeypatch.setenv("GITHUB_TOKEN", "t"); monkeypatch.setenv("GITHUB_REPOSITORY", "yo/r")
     assert V.atender_pedidos(m.a, lambda r, d=None: L if d is None else cerrados.append((r, d["state"])))
     assert cerrados == [("/issues/1", "closed"), ("/issues/2", "closed")] and list(m.a.d["juegos"]) == ["NFL|CAR|SEA|d"]
-    assert [e["t"] for e in m.av.env] == ["🔔 Te aviso al terminar"] and m.av.env[0]["x"] == "Panthers – Seahawks · sáb 26, 5:00 pm"
+    assert [e["t"] for e in m.av.env] == ["🔔 Te aviso al terminar"] and m.av.env[0]["x"] == "Panthers 🏠 – Seahawks · sáb 26, 5:00 pm"
     m.t = INI + timedelta(hours=3); m.r[0] = espn(10, 13); corre(m); assert [e["t"] for e in nuevos(m)] == ["Panthers 10 – 13 Seahawks"] and not m.a.d["juegos"]
 
 
