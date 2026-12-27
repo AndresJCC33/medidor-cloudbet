@@ -36,7 +36,7 @@ def leer(enlace, abrir=bajar):
     if ruta == "mlb":
         g = abrir(MLB + ev)["dates"][0]["games"][0]
         f, q = g["status"], g.get("linescore") or {}
-        t = f.get("abstractGameState")
+        t = "Preview" if re.match("Warmup|Pre-Game|Delayed Start", f.get("detailedState") or "") else f.get("abstractGameState")
         jugado = t == "Final" and not re.search("postpon|cancel|suspend", f.get("detailedState") or "", re.I)
         fase = "final" if jugado else "suspendido" if t == "Final" else "pre" if t != "Live" else "cerca" if (q.get("currentInning") or 0) >= 9 else "vivo"
         h, a = (g["teams"][k].get("score") or 0 for k in ("home", "away"))
