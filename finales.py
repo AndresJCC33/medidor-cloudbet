@@ -16,6 +16,12 @@ MLB = "https://statsapi.mlb.com/api/v1/schedule?hydrate=linescore&gamePk="
 DOS = ("Trail Blazers", "Blue Jackets", "Maple Leafs", "Golden Knights", "Red Wings")
 
 
+def juego_mlb(j):
+    """Un juego pospuesto vuelve con dos fechas y la vieja («Postponed») viene primero: vale la última que no se pospuso (27-dic, Caribes–Bravos)."""
+    xs = [g for d in j["dates"] for g in d.get("games") or []]
+    return ([g for g in xs if "postpon" not in ((g.get("status") or {}).get("detailedState") or "").lower()] or xs)[-1]
+
+
 def bajar(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": AGENTE}), timeout=12) as r:
         return json.loads(r.read(5_000_000))
@@ -34,7 +40,7 @@ def leer(enlace, abrir=bajar):
     inv, e = enlace.startswith("!"), enlace.lstrip("!")
     ruta, ev = e.rsplit("/", 1)
     if ruta == "mlb":
-        g = abrir(MLB + ev)["dates"][0]["games"][0]
+        g = juego_mlb(abrir(MLB + ev))
         f, q = g["status"], g.get("linescore") or {}
         t = "Preview" if re.match("Warmup|Pre-Game|Delayed Start", f.get("detailedState") or "") else f.get("abstractGameState")
         jugado = t == "Final" and not re.search("postpon|cancel|suspend", f.get("detailedState") or "", re.I)
