@@ -1,6 +1,6 @@
 # Avisos de TriunfoBet
 
-Actualizado: 28-12-2026 00:22 (Caracas)
+Actualizado: 28-12-2026 02:08 (Caracas)
 
 | Grupo | Picks | Récord | Unidades | Valor contra el cierre |
 |---|---|---|---|---|
