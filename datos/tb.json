@@ -1,16 +1,9 @@
 {
 "campana": "2026-12-24T23:06:29-04:00",
-"fin": {},
-"juegos": {
-"NBA|DAL|MIA|2026-12-29": {
-"deporte": "NBA",
-"inicio": "2026-12-29T21:00-04:00",
-"k": "806fed0060",
-"liga": "NBA",
-"local": "Dallas Mavericks",
-"visita": "Miami Heat"
-}
+"fin": {
+"NBA|DAL|MIA|2026-12-29": "2026-12-29T23:46:42-04:00"
 },
+"juegos": {},
 "leido": 1798158835,
 "pausa": null,
 "picks": {
