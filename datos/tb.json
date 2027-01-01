@@ -1,7 +1,16 @@
 {
 "campana": "2026-12-24T23:06:29-04:00",
 "fin": {},
-"juegos": {},
+"juegos": {
+"NHL|Chicago|Boston|2027-01-01": {
+"deporte": "NHL",
+"inicio": "2027-01-01T16:10-04:00",
+"k": "4ca8f3be8c",
+"liga": "NHL",
+"local": "Chicago Blackhawks",
+"visita": "Boston Bruins"
+}
+},
 "leido": 1798158835,
 "pausa": null,
 "picks": {
