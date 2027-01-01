@@ -212,6 +212,35 @@
 "url": "https://triunfobet.com/altenar#/sport/75/category/666/championship/3281/event/16516853",
 "valor": 0.0671,
 "visita": "Los Angeles Rams"
+},
+"NHL|Nashville|Florida|2027-01-01|hcp|v|1.5": {
+"apuesta": "Florida Panthers -1.5",
+"cat": "dale",
+"cuota": 3.2,
+"deporte": "NHL",
+"estado": "avisado",
+"id": "c059b177af",
+"inicio": "2027-01-01T15:10:00-04:00",
+"juego": "NHL|Nashville|Florida|2027-01-01",
+"lado": "v",
+"liga": "NHL",
+"linea": 1.5,
+"local": "Nashville Predators",
+"m": "hcp",
+"minima": 3.19,
+"p": 0.3232,
+"puesta": null,
+"ref": "NHL|Nashville|Florida|2027-01-01|Florida Panthers -1.5",
+"sin_hora": false,
+"t": "2027-01-01T07:01:44-04:00",
+"testigo": {
+"ev": 0.0285,
+"quien": "las otras casas"
+},
+"tipo": "precio",
+"url": "https://triunfobet.com/altenar#/sport/70/category/638/championship/3232/event/18599749",
+"valor": 0.0342,
+"visita": "Florida Panthers"
 }
 },
 "susp": {},
