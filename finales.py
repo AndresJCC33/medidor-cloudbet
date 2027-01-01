@@ -30,7 +30,7 @@ def bajar(url):
 def corto(dep, n):
     if dep in ("NBA", "NFL", "NHL"):
         return next((d for d in DOS if n.endswith(d)), n.split()[-1])
-    if dep == "LVBP":
+    if dep in ("LVBP", "LIDOM", "LMP"):
         return "La Guaira" if "La Guaira" in n else n.split()[0]
     return n
 

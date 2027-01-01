@@ -12,7 +12,8 @@ from .red import DatosMalos
 # deporte del Centro de Mando → deporte de TriunfoBet y palabras que debe llevar el torneo
 DEPORTE = {"NBA": ("Baloncesto", ("nba",)), "NCAAB": ("Baloncesto", ("ncaa",)), "NHL": ("Hockey", ("nhl",)),
            "NFL": ("Fútbol americano", ("nfl",)), "NCAAF": ("Fútbol americano", ("ncaa",)), "MLB": ("Béisbol", ("mlb",)),
-           "LVBP": ("Béisbol", ("lvbp", "venezuela", "profesional")), "Fútbol": ("Fútbol", ())}
+           "LVBP": ("Béisbol", ("lvbp", "venezuela", "profesional")), "LIDOM": ("Béisbol", ("dominicana", "lidom")),
+           "LMP": ("Béisbol", ("méxico", "mexico", "lmp", "pacífico", "pacifico")), "Fútbol": ("Fútbol", ())}
 
 
 @dataclass
