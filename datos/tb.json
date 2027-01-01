@@ -264,12 +264,14 @@
 "linea": 1.5,
 "local": "Nashville Predators",
 "m": "hcp",
+"marcador": "4-3",
 "minima": 3.19,
 "motivo": "dejó de cumplir las reglas",
 "p": 0.3232,
 "pc": 0.3592,
 "puesta": null,
 "ref": "NHL|Nashville|Florida|2027-01-01|Florida Panthers -1.5",
+"resultado": "PERDIDA",
 "sin_hora": false,
 "t": "2027-01-01T07:01:44-04:00",
 "testigo": {
@@ -277,6 +279,7 @@
 "quien": "las otras casas"
 },
 "tipo": "precio",
+"u": -1.0,
 "url": "https://triunfobet.com/altenar#/sport/70/category/638/championship/3232/event/18599749",
 "valor": 0.0342,
 "visita": "Florida Panthers"
