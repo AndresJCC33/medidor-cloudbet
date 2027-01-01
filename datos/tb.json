@@ -230,6 +230,7 @@
 "m": "hcp",
 "minima": 3.19,
 "p": 0.3232,
+"pc": 0.3232,
 "puesta": null,
 "ref": "NHL|Nashville|Florida|2027-01-01|Florida Panthers -1.5",
 "sin_hora": false,
