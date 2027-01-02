@@ -1,6 +1,6 @@
 # Avisos de TriunfoBet
 
-Actualizado: 01-01-2027 18:19 (Caracas)
+Actualizado: 02-01-2027 10:28 (Caracas)
 
 | Grupo | Picks | Récord | Unidades | Valor contra el cierre |
 |---|---|---|---|---|
